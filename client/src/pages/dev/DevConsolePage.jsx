@@ -462,64 +462,79 @@ export default function DevConsolePage() {
       {/* Main Light Content */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Health & Action Header */}
-        <header className="sticky top-0 z-30 bg-white/90 border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {unresolvedErrors.length > 0 ? (
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 sm:px-8 py-3 flex flex-col gap-2.5 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              {unresolvedErrors.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setTab('diagnostics')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse cursor-pointer"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{unresolvedErrors.length} Active Error Flag{unresolvedErrors.length > 1 ? 's' : ''}</span>
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>All Systems Healthy • 0 Errors</span>
+                </span>
+              )}
+              <span className="hidden md:inline-block text-xs text-slate-500">
+                Client: <span className="font-mono-num font-semibold text-slate-700">{devProviders.system?.clientId || 'CLIENT-001'}</span> • Last probe: {diagnostics?.checkedAt || 'Just now'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
-                onClick={() => setTab('diagnostics')}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse cursor-pointer"
+                onClick={handleRunDiagnostics}
+                disabled={runningDiag}
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold brand-btn cursor-pointer disabled:opacity-60"
               >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                {unresolvedErrors.length} Active Error Flag{unresolvedErrors.length > 1 ? 's' : ''} Detected
+                <RefreshCw className={`w-3.5 h-3.5 ${runningDiag ? 'animate-spin' : ''}`} />
+                {runningDiag ? 'Probing...' : 'Run Full Diagnostics'}
               </button>
-            ) : (
-              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                All Systems Healthy • 0 Errors
-              </span>
-            )}
-            <span className="hidden sm:inline-block text-xs text-slate-500">
-              Client: <span className="font-mono-num font-semibold text-slate-700">{devProviders.system?.clientId || 'CLIENT-001'}</span> • Last probe: {diagnostics?.checkedAt || 'Just now'}
-            </span>
+              <Link
+                to="/admin"
+                className="lg:hidden px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-800"
+              >
+                Admin
+              </Link>
+              <Link
+                to="/"
+                className="lg:hidden px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-800"
+              >
+                Site
+              </Link>
+              <button
+                type="button"
+                onClick={lockDevStepUp}
+                className="lg:hidden px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200"
+              >
+                Lock
+              </button>
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={() => logout(() => navigate('/login', { replace: true }))}
+                className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-white text-slate-700 border border-slate-200 disabled:opacity-60"
+                title="Sign Out"
+              >
+                {isLoggingOut ? <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-600" /> : <LogOut className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">{isLoggingOut ? 'Logging out...' : 'Sign Out'}</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleRunDiagnostics}
-              disabled={runningDiag}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold brand-btn cursor-pointer disabled:opacity-60"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${runningDiag ? 'animate-spin' : ''}`} />
-              {runningDiag ? 'Probing...' : 'Run Full Diagnostics'}
-            </button>
-            <button
-              type="button"
-              onClick={lockDevStepUp}
-              className="lg:hidden px-3 py-2 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"
-            >
-              Lock
-            </button>
-            <button
-              type="button"
-              disabled={isLoggingOut}
-              onClick={() => logout(() => navigate('/login', { replace: true }))}
-              className="lg:hidden inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 disabled:opacity-60"
-            >
-              {isLoggingOut ? <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-600" /> : <LogOut className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{isLoggingOut ? 'Logging out...' : 'Sign Out'}</span>
-            </button>
-          </div>
-
-          {/* Mobile Tab Bar */}
-          <div className="lg:hidden w-full flex gap-2 overflow-x-auto no-scrollbar pt-1">
+          {/* Mobile & Tablet Horizontal Tab Bar */}
+          <div className="lg:hidden w-full flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer flex items-center gap-1.5 shrink-0 ${
                   tab === item.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
                 }`}
               >
@@ -533,7 +548,7 @@ export default function DevConsolePage() {
           </div>
         </header>
 
-        <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-8">
+        <div className="p-3.5 sm:p-6 lg:p-8 max-w-6xl w-full min-w-0 mx-auto space-y-6 sm:space-y-8 overflow-x-hidden">
           {/* TAB 1: Diagnostics, Health & Error Flagging */}
           {tab === 'diagnostics' && (
             <div className="space-y-8">
@@ -589,7 +604,7 @@ export default function DevConsolePage() {
                     initial={{ opacity: 0, y: -12 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -12 }}
-                    className="glass-panel rounded-3xl p-6 space-y-5 border-2 border-blue-200/80"
+                    className="glass-panel rounded-3xl p-4 sm:p-6 space-y-4 sm:space-y-5 border-2 border-blue-200/80 min-w-0"
                   >
                     {(() => {
                       const total = scanState.steps.length || 1;
@@ -599,28 +614,28 @@ export default function DevConsolePage() {
                       return (
                         <>
                           <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-800 flex items-center justify-center">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-blue-50 text-blue-800 flex items-center justify-center shrink-0">
                                 {runningDiag ? (
                                   <Loader2 className="w-5 h-5 animate-spin" />
                                 ) : (
                                   <Radar className="w-5 h-5 text-emerald-600" />
                                 )}
                               </div>
-                              <div>
-                                <h3 className="font-display text-lg font-bold text-slate-900">
+                              <div className="min-w-0">
+                                <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 leading-snug">
                                   {runningDiag
                                     ? `Scanning [${Math.min(doneCount + 1, total)}/${total}]: ${activeStep?.label || ''}`
                                     : `Diagnostics Scan Complete (${doneCount}/${total} Modules Verified)`}
                                 </h3>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-[11px] sm:text-xs text-slate-500">
                                   {runningDiag
                                     ? activeStep?.scanText
                                     : 'All backend routes, security ciphers, MongoDB indexes, and service adapters probed.'}
                                 </p>
                               </div>
                             </div>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2.5 shrink-0">
                               <span className="font-mono-num text-sm font-bold text-slate-900">{pct}%</span>
                               {!runningDiag && (
                                 <button
@@ -644,12 +659,12 @@ export default function DevConsolePage() {
                             />
                           </div>
 
-                          <div className="grid md:grid-cols-3 gap-2.5 text-xs">
+                          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 text-xs min-w-0">
                             {scanState.steps.map((st) => (
                               <motion.div
                                 key={st.key}
                                 layout
-                                className={`p-3 rounded-2xl border transition flex items-start justify-between gap-2 ${
+                                className={`p-3 rounded-2xl border transition flex items-start justify-between gap-2 min-w-0 ${
                                   st.phase === 'scanning'
                                     ? 'bg-blue-50/80 border-blue-300 shadow-sm'
                                     : st.phase === 'done'
@@ -657,9 +672,9 @@ export default function DevConsolePage() {
                                       : 'bg-slate-50/70 border-slate-200/60 opacity-60'
                                 }`}
                               >
-                                <div className="min-w-0 space-y-0.5">
+                                <div className="min-w-0 flex-1 space-y-0.5">
                                   <p className="font-semibold text-slate-900 truncate">{st.label}</p>
-                                  <p className="text-[11px] text-slate-500 truncate">
+                                  <p className="text-[11px] text-slate-500 break-words sm:truncate">
                                     {st.phase === 'scanning'
                                       ? 'Probing live endpoint...'
                                       : st.phase === 'done'
@@ -698,10 +713,10 @@ export default function DevConsolePage() {
               </AnimatePresence>
 
               {/* Service & Infrastructure Health Probes */}
-              <div className="glass-panel rounded-3xl p-6 space-y-5">
+              <div className="glass-panel rounded-3xl p-4 sm:p-6 space-y-4 sm:space-y-5 min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-xl font-bold text-slate-900">
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">
                       Backend, Database, Storage &amp; API Health Matrix
                     </h2>
                     <p className="text-xs text-slate-500">
@@ -719,11 +734,11 @@ export default function DevConsolePage() {
                   </button>
                 </div>
 
-                <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3.5 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 text-xs min-w-0">
                   {(diagnostics?.checks || []).map((chk) => (
                     <div
                       key={chk.key}
-                      className="minimal-tile p-4 rounded-2xl bg-white flex flex-col justify-between gap-3"
+                      className="minimal-tile p-4 rounded-2xl bg-white flex flex-col justify-between gap-3 min-w-0"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-bold text-slate-900">{chk.name}</p>
@@ -840,9 +855,10 @@ export default function DevConsolePage() {
 
           {/* TAB 2: Encrypted API Vault */}
           {tab === 'providers' && (
-            <div className="grid lg:grid-cols-2 gap-6 text-xs">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 text-xs min-w-0">
               {/* 1. Database */}
-              <div className="glass-panel rounded-3xl p-6 space-y-4">
+              <div className="relative overflow-hidden glass-panel rounded-3xl p-4 sm:p-6 space-y-4 min-w-0">
+                <PendingOverlay active={isActionPending('provider:database')} label="Saving DB Vault..." />
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <Database className="w-5 h-5 text-emerald-700" />
@@ -898,7 +914,8 @@ export default function DevConsolePage() {
               </div>
 
               {/* 2. Cloud Storage */}
-              <div className="glass-panel rounded-3xl p-6 space-y-4">
+              <div className="relative overflow-hidden glass-panel rounded-3xl p-4 sm:p-6 space-y-4 min-w-0">
+                <PendingOverlay active={isActionPending('provider:storage') || isActionPending('provider-test:storage')} label="Updating Storage Vault..." />
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <Cloud className="w-5 h-5 text-sky-700" />
@@ -982,7 +999,8 @@ export default function DevConsolePage() {
               </div>
 
               {/* 3. Email Provider */}
-              <div className="glass-panel rounded-3xl p-6 space-y-4">
+              <div className="relative overflow-hidden glass-panel rounded-3xl p-4 sm:p-6 space-y-4 min-w-0">
+                <PendingOverlay active={isActionPending('provider:email') || isActionPending('provider-test:email')} label="Updating Email Vault..." />
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <Mail className="w-5 h-5 text-indigo-700" />
@@ -1075,8 +1093,9 @@ export default function DevConsolePage() {
               </div>
 
               {/* 4. SMS Gateway */}
-              <div className="glass-panel rounded-3xl p-6 space-y-4">
-                <div className="flex items-center justify-between">
+              <div className="relative overflow-hidden glass-panel rounded-3xl p-4 sm:p-6 space-y-4 min-w-0">
+                <PendingOverlay active={isActionPending('provider:sms') || isActionPending('provider-test:sms')} label="Updating SMS Vault..." />
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <MessageSquare className="w-5 h-5 text-emerald-700" />
                     <h3 className="font-display text-lg font-bold text-slate-900">4. SMS / OTP Gateway</h3>
@@ -1093,7 +1112,7 @@ export default function DevConsolePage() {
                     {devProviders.sms?.isEnabled ? 'ENABLED' : 'DISABLED'}
                   </button>
                 </div>
-                <div className="grid sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-slate-600 font-semibold mb-1">Provider</label>
                     <select
@@ -1155,7 +1174,8 @@ export default function DevConsolePage() {
               </div>
 
               {/* 5. Payment Gateway */}
-              <div className="glass-panel rounded-3xl p-6 space-y-4">
+              <div className="relative overflow-hidden glass-panel rounded-3xl p-4 sm:p-6 space-y-4 min-w-0">
+                <PendingOverlay active={isActionPending('provider:payment')} label="Saving Payment Vault..." />
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <CreditCard className="w-5 h-5 text-amber-700" />
@@ -1247,7 +1267,8 @@ export default function DevConsolePage() {
               </div>
 
               {/* 6. Google OAuth */}
-              <div className="glass-panel rounded-3xl p-6 space-y-4">
+              <div className="relative overflow-hidden glass-panel rounded-3xl p-4 sm:p-6 space-y-4 min-w-0">
+                <PendingOverlay active={isActionPending('provider:oauth')} label="Saving OAuth Vault..." />
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <KeyRound className="w-5 h-5 text-rose-600" />
@@ -1289,7 +1310,7 @@ export default function DevConsolePage() {
                     <input
                       value={getVal('oauth', 'callbackUrl', '')}
                       onChange={(e) => setVal('oauth', 'callbackUrl', e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 font-mono-num"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 font-mono-num"
                     />
                     <button
                       type="button"
@@ -1328,17 +1349,17 @@ export default function DevConsolePage() {
                   Persisted in MongoDB. Turning OFF any module immediately enforces 403 on backend APIs and hides UI elements.
                 </p>
               </div>
-              <div className="grid md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 min-w-0">
                 {FEATURE_FLAG_META.map((item) => {
                   const enabled = Boolean(featureFlags[item.key]);
                   const flagBusy = isActionPending(`flag:${item.key}`);
                   return (
                     <div
                       key={item.key}
-                      className="relative overflow-hidden minimal-tile p-5 rounded-2xl bg-white flex items-center justify-between gap-4"
+                      className="relative overflow-hidden minimal-tile p-4 sm:p-5 rounded-2xl bg-white flex items-center justify-between gap-3 sm:gap-4 min-w-0"
                     >
                       <PendingOverlay active={flagBusy} label="Updating module..." />
-                      <div className="space-y-1">
+                      <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-sm font-bold text-slate-900">{item.label}</h3>
                           <span className="font-mono-num text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-500">
