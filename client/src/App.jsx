@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppProvider, useApp } from './context/AppContext';
 import ToastBanner from './components/ToastBanner';
 import SplashPreloader from './components/SplashPreloader';
+import AuthTransitionOverlay from './components/AuthTransitionOverlay';
 import SmoothScroll from './components/SmoothScroll';
 import PublicLayout from './layouts/PublicLayout';
 import AdminLayout from './layouts/AdminLayout';
@@ -132,6 +133,7 @@ export default function App() {
         <AppProvider>
           <BrowserRouter>
             <SplashPreloader />
+            <AuthTransitionOverlay />
             <AppRoutes />
           </BrowserRouter>
         </AppProvider>

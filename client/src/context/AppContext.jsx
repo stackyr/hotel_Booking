@@ -50,6 +50,8 @@ export function AppProvider({ children }) {
   const [errorLogs, setErrorLogs] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [isDevUnlocked, setIsDevUnlocked] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [authTransition, setAuthTransition] = useState(null);
   const [toast, setToast] = useState(null);
 
   const notify = useCallback((message, type = 'success') => {
@@ -173,13 +175,23 @@ export function AppProvider({ children }) {
   }, [settings]);
 
   // Auth API Actions
+  const waitMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
   const handlePostAuth = async (user) => {
+    setAuthTransition({
+      mode: 'login',
+      role: user.role,
+      title: `Welcome, ${user.name.split(' ')[0]}`,
+      subtitle: 'Preparing your personalized workspace...',
+    });
     setCurrentUser(user);
-    if (['ADMIN', 'STAFF', 'DEVELOPER'].includes(user.role)) {
-      await refreshAdminData();
-    } else {
-      await refreshGuestBookings();
-    }
+    await Promise.all([
+      ['ADMIN', 'STAFF', 'DEVELOPER'].includes(user.role)
+        ? refreshAdminData()
+        : refreshGuestBookings(),
+      waitMs(480),
+    ]);
+    setTimeout(() => setAuthTransition(null), 160);
   };
 
   const login = async (email, password) => {
@@ -189,17 +201,25 @@ export function AppProvider({ children }) {
       notify(`Signed in as ${data.user.name}`);
       return { ok: true, user: data.user };
     } catch (err) {
+      setAuthTransition(null);
       return { ok: false, error: err.response?.data?.error || 'Login failed.' };
     }
   };
 
   const loginAsRole = async (role) => {
     try {
+      setAuthTransition({
+        mode: 'login',
+        role,
+        title: `Signing in (${role})...`,
+        subtitle: 'Switching authenticated session...',
+      });
       const { data } = await apiClient.post('/auth/demo-login', { role });
       await handlePostAuth(data.user);
       notify(`Signed in as ${data.user.name} (${data.user.role})`);
       return data.user;
     } catch (err) {
+      setAuthTransition(null);
       notify(err.response?.data?.error || 'Demo login disabled', 'error');
       return null;
     }
@@ -207,11 +227,18 @@ export function AppProvider({ children }) {
 
   const loginWithGoogleDemo = async (email, name) => {
     try {
+      setAuthTransition({
+        mode: 'login',
+        role: 'GUEST',
+        title: 'Signing in with Google...',
+        subtitle: 'Verifying OAuth session...',
+      });
       const { data } = await apiClient.post('/auth/google', { email, name });
       await handlePostAuth(data.user);
       notify(`Signed in via Google OAuth as ${data.user.name}`);
       return { ok: true, user: data.user };
     } catch (err) {
+      setAuthTransition(null);
       return { ok: false, error: err.response?.data?.error || 'Google login failed.' };
     }
   };
@@ -223,23 +250,36 @@ export function AppProvider({ children }) {
       notify('Account created & signed in!');
       return { ok: true, user: data.user };
     } catch (err) {
+      setAuthTransition(null);
       return { ok: false, error: err.response?.data?.error || 'Registration failed.' };
     }
   };
 
-  const logout = async () => {
+  const logout = async (onAfterClear) => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    setAuthTransition({
+      mode: 'logout',
+      title: 'Logging out...',
+      subtitle: 'Revoking active tokens and securing your workspace',
+    });
     try {
-      await apiClient.post('/auth/logout');
-    } catch {
-      // ignore
+      await Promise.all([apiClient.post('/auth/logout').catch(() => {}), waitMs(520)]);
+      setCurrentUser(null);
+      setIsDevUnlocked(false);
+      setBookings([]);
+      setUsers([]);
+      setContactMessages([]);
+      setDevProviders({});
+      if (typeof onAfterClear === 'function') {
+        onAfterClear();
+      }
+      await waitMs(180);
+      notify('Signed out safely', 'info');
+    } finally {
+      setAuthTransition(null);
+      setIsLoggingOut(false);
     }
-    setCurrentUser(null);
-    setIsDevUnlocked(false);
-    setBookings([]);
-    setUsers([]);
-    setContactMessages([]);
-    setDevProviders({});
-    notify('Signed out safely', 'info');
   };
 
   const requestPasswordReset = async (email) => {
@@ -696,6 +736,8 @@ export function AppProvider({ children }) {
         toast,
         notify,
         isDevUnlocked,
+        isLoggingOut,
+        authTransition,
         refreshPublicData,
         refreshAdminData,
         login,

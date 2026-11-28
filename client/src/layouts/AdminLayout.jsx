@@ -13,11 +13,13 @@ import {
   Menu,
   X,
   Lock,
+  LogOut,
+  Loader2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export default function AdminLayout() {
-  const { currentUser, settings, featureFlags, unreadContactCount, logout } = useApp();
+  const { currentUser, settings, featureFlags, unreadContactCount, logout, isLoggingOut } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -152,13 +154,19 @@ export default function AdminLayout() {
             </Link>
             <button
               type="button"
-              onClick={() => {
-                logout();
-                navigate('/login', { replace: true });
-              }}
-              className="w-full text-left px-4 py-2.5 rounded-2xl text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+              disabled={isLoggingOut}
+              onClick={() => logout(() => navigate('/login', { replace: true }))}
+              className="w-full flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer transition disabled:opacity-65"
             >
-              Sign Out
+              {isLoggingOut ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Logging out...
+                </>
+              ) : (
+                <>
+                  <LogOut className="w-3.5 h-3.5" /> Sign Out
+                </>
+              )}
             </button>
           </div>
         </div>

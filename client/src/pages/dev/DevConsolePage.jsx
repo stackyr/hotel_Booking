@@ -27,6 +27,7 @@ import {
   Bug,
   CheckCheck,
   Loader2,
+  LogOut,
   Radar,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -59,6 +60,7 @@ export default function DevConsolePage() {
     demoUnlockDev,
     lockDevStepUp,
     logout,
+    isLoggingOut,
     featureFlags,
     toggleFeatureFlag,
     devProviders,
@@ -436,13 +438,19 @@ export default function DevConsolePage() {
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  await logout();
-                  navigate('/login', { replace: true });
-                }}
-                className="py-2.5 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer"
+                disabled={isLoggingOut}
+                onClick={() => logout(() => navigate('/login', { replace: true }))}
+                className="py-2.5 rounded-2xl bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 font-semibold cursor-pointer flex items-center justify-center gap-1.5 transition disabled:opacity-65"
               >
-                Sign Out
+                {isLoggingOut ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-600" /> Out...
+                  </>
+                ) : (
+                  <>
+                    <LogOut className="w-3.5 h-3.5" /> Sign Out
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -490,6 +498,15 @@ export default function DevConsolePage() {
               className="lg:hidden px-3 py-2 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"
             >
               Lock
+            </button>
+            <button
+              type="button"
+              disabled={isLoggingOut}
+              onClick={() => logout(() => navigate('/login', { replace: true }))}
+              className="lg:hidden inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 disabled:opacity-60"
+            >
+              {isLoggingOut ? <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-600" /> : <LogOut className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{isLoggingOut ? 'Logging out...' : 'Sign Out'}</span>
             </button>
           </div>
 

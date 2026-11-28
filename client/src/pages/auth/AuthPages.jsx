@@ -11,6 +11,7 @@ import {
   Smartphone,
   Sparkles,
   Check,
+  Loader2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -91,6 +92,7 @@ export function LoginPage() {
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [quickRoleLoading, setQuickRoleLoading] = useState('');
   const [error, setError] = useState('');
 
   const showDemoSwitcher = Boolean(featureFlags?.enableDemoRoleSwitcher);
@@ -118,8 +120,14 @@ export function LoginPage() {
   };
 
   const quickRoleSwitch = async (role, target) => {
-    const u = await loginAsRole(role);
-    if (u) navigate(target);
+    if (quickRoleLoading || submitting) return;
+    setQuickRoleLoading(role);
+    try {
+      const u = await loginAsRole(role);
+      if (u) navigate(target);
+    } finally {
+      setQuickRoleLoading('');
+    }
   };
 
   return (
@@ -232,11 +240,19 @@ export function LoginPage() {
 
         <button
           type="submit"
-          disabled={submitting}
-          className="w-full py-3 rounded-full text-xs sm:text-sm font-semibold brand-btn flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          disabled={submitting || Boolean(quickRoleLoading)}
+          className="w-full py-3 rounded-full text-xs sm:text-sm font-semibold brand-btn flex items-center justify-center gap-2 cursor-pointer disabled:opacity-65 disabled:cursor-wait"
         >
-          {submitting ? 'Authenticating...' : otpMode ? 'Verify OTP & Sign In' : 'Sign In'}
-          <ArrowRight className="w-4 h-4" />
+          {submitting ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" /> Logging in...
+            </>
+          ) : (
+            <>
+              {otpMode ? 'Verify OTP & Sign In' : 'Sign In'}
+              <ArrowRight className="w-4 h-4" />
+            </>
+          )}
         </button>
       </form>
 
@@ -268,33 +284,45 @@ export function LoginPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
               type="button"
+              disabled={Boolean(quickRoleLoading) || submitting}
               onClick={() => quickRoleSwitch('GUEST', '/account/bookings')}
-              className="py-2 px-2 rounded-xl text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/70 cursor-pointer"
+              className="py-2 px-2 rounded-xl text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/70 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60"
             >
+              {quickRoleLoading === 'GUEST' && <Loader2 className="w-3 h-3 animate-spin" />}
               Guest
             </button>
             {featureFlags.enableStaffRole && (
               <button
                 type="button"
+                disabled={Boolean(quickRoleLoading) || submitting}
                 onClick={() => quickRoleSwitch('STAFF', '/admin')}
-                className="py-2 px-2 rounded-xl text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/70 cursor-pointer"
+                className="py-2 px-2 rounded-xl text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/70 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60"
               >
+                {quickRoleLoading === 'STAFF' && <Loader2 className="w-3 h-3 animate-spin" />}
                 Staff
               </button>
             )}
             <button
               type="button"
+              disabled={Boolean(quickRoleLoading) || submitting}
               onClick={() => quickRoleSwitch('ADMIN', '/admin')}
-              className="py-2 px-2 rounded-xl text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200/70 cursor-pointer"
+              className="py-2 px-2 rounded-xl text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200/70 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60"
             >
+              {quickRoleLoading === 'ADMIN' && <Loader2 className="w-3 h-3 animate-spin" />}
               Admin
             </button>
             <button
               type="button"
+              disabled={Boolean(quickRoleLoading) || submitting}
               onClick={() => quickRoleSwitch('DEVELOPER', '/dev-console')}
-              className="py-2 px-2 rounded-xl text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-amber-300 flex items-center justify-center gap-1 cursor-pointer"
+              className="py-2 px-2 rounded-xl text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-amber-300 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60"
             >
-              <ShieldCheck className="w-3 h-3" /> Dev
+              {quickRoleLoading === 'DEVELOPER' ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <ShieldCheck className="w-3 h-3" />
+              )}{' '}
+              Dev
             </button>
           </div>
         </div>

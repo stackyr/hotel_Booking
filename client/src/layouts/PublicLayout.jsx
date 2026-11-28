@@ -7,6 +7,7 @@ import {
   X,
   User,
   LogOut,
+  Loader2,
   LayoutDashboard,
   ShieldAlert,
   CalendarCheck,
@@ -18,7 +19,7 @@ import {
 import { FeatureGate, useApp } from '../context/AppContext';
 
 export default function PublicLayout() {
-  const { settings, currentUser, logout, devProviders } = useApp();
+  const { settings, currentUser, logout, isLoggingOut, devProviders } = useApp();
   const [openForRoute, setOpenForRoute] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -145,14 +146,22 @@ export default function PublicLayout() {
                 )}
                 <button
                   type="button"
-                  onClick={() => {
-                    logout();
-                    navigate('/');
-                  }}
-                  className="p-2 rounded-full hover:bg-rose-50 text-slate-600 hover:text-rose-600 transition cursor-pointer"
+                  disabled={isLoggingOut}
+                  onClick={() => logout(() => navigate('/'))}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold hover:bg-rose-50 text-slate-600 hover:text-rose-600 transition cursor-pointer disabled:opacity-65"
                   title="Sign out"
                 >
-                  <LogOut className="w-4 h-4" />
+                  {isLoggingOut ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-600" />
+                      <span>Logging out...</span>
+                    </>
+                  ) : (
+                    <>
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span className="hidden xl:inline">Sign Out</span>
+                    </>
+                  )}
                 </button>
               </>
             ) : (
@@ -278,13 +287,24 @@ export default function PublicLayout() {
                     )}
                     <button
                       type="button"
-                      onClick={() => {
-                        logout();
-                        setMobileOpen(false);
+                      disabled={isLoggingOut}
+                      onClick={async () => {
+                        await logout(() => {
+                          setMobileOpen(false);
+                          navigate('/');
+                        });
                       }}
-                      className="w-full px-4 py-2.5 rounded-full text-xs font-semibold text-rose-600 bg-rose-50 cursor-pointer"
+                      className="w-full px-4 py-2.5 rounded-full text-xs font-semibold text-rose-600 bg-rose-50 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-65"
                     >
-                      Sign Out
+                      {isLoggingOut ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Logging out...
+                        </>
+                      ) : (
+                        <>
+                          <LogOut className="w-3.5 h-3.5" /> Sign Out
+                        </>
+                      )}
                     </button>
                   </>
                 ) : (
