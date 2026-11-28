@@ -93,7 +93,7 @@ export default function RoomDetailPage() {
               </span>
             </div>
             {room.images?.length > 1 && (
-              <div className="p-3 flex gap-3 overflow-x-auto bg-white/60">
+              <div className="p-3 flex gap-3 overflow-x-auto no-scrollbar bg-white/60">
                 {room.images.map((img, i) => (
                   <button
                     key={img + i}

@@ -513,7 +513,7 @@ export default function DevConsolePage() {
           </div>
 
           {/* Mobile Tab Bar */}
-          <div className="lg:hidden w-full flex gap-2 overflow-x-auto pt-1">
+          <div className="lg:hidden w-full flex gap-2 overflow-x-auto no-scrollbar pt-1">
             {navItems.map((item) => (
               <button
                 key={item.id}

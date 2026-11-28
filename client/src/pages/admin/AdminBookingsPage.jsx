@@ -254,7 +254,7 @@ export default function AdminBookingsPage() {
       {/* Edit Folio / Custom Bill Line Items Modal */}
       {activeFolioBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4">
-          <div className="relative overflow-hidden bg-white rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="relative overflow-hidden bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar">
             <PendingOverlay active={isActionPending(`folio:${activeFolioBooking.id}`)} label="Updating guest folio..." />
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>

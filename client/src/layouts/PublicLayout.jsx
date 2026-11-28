@@ -237,7 +237,7 @@ export default function PublicLayout() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -14, scale: 0.97 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:hidden fixed top-[74px] inset-x-3 z-40 glass-panel glass-blur rounded-3xl p-4 space-y-3 shadow-2xl max-h-[calc(100vh-92px)] overflow-y-auto"
+              className="lg:hidden fixed top-[74px] inset-x-3 z-40 glass-panel glass-blur no-hover-card rounded-3xl p-4 space-y-3 shadow-2xl max-h-[calc(100vh-92px)] overflow-y-auto overscroll-contain no-scrollbar"
             >
               <div className="grid gap-1">
                 <NavLink to="/" end className={navLinkClass}>

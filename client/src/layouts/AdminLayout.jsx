@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -22,6 +22,16 @@ export default function AdminLayout() {
   const { currentUser, settings, featureFlags, unreadContactCount, logout, isLoggingOut } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    };
+  }, [sidebarOpen]);
 
   if (!currentUser) {
     return <Navigate to="/login" replace />;
@@ -104,11 +114,14 @@ export default function AdminLayout() {
 
       {/* Sidebar */}
       <aside
+        data-lenis-prevent
         className={`${
-          sidebarOpen ? 'fixed inset-0 z-30 bg-white/95 backdrop-blur-xl p-4 pt-20 overflow-y-auto' : 'hidden'
+          sidebarOpen
+            ? 'fixed inset-0 z-30 bg-white/95 backdrop-blur-xl p-4 pt-20 overflow-y-auto overscroll-contain no-scrollbar'
+            : 'hidden'
         } lg:block lg:w-72 lg:shrink-0 lg:p-5`}
       >
-        <div className="glass-panel rounded-3xl p-5 h-full flex flex-col justify-between space-y-6 lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)] overflow-y-auto">
+        <div className="glass-panel no-hover-card rounded-3xl p-5 flex flex-col justify-between space-y-6 lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto no-scrollbar">
           <div className="space-y-6">
             <div>
               <span className="accent-pill text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
