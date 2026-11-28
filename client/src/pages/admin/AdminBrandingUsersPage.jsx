@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Save, Plus, X, Star, ShieldBan, CheckCircle2 } from 'lucide-react';
+import { Save, Plus, X, Star, ShieldBan, CheckCircle2, Loader2 } from 'lucide-react';
 import { FeatureGate, useApp } from '../../context/AppContext';
+import PendingOverlay from '../../components/PendingOverlay';
 
 export function AdminBrandingPage() {
-  const { settings, updateSettings } = useApp();
+  const { settings, updateSettings, isActionPending } = useApp();
   const [form, setForm] = useState(settings);
   const [newTag, setNewTag] = useState('');
 
@@ -34,8 +35,13 @@ export function AdminBrandingPage() {
             Rebrand this entire hotel platform for any client in seconds—changes apply live across the website.
           </p>
         </div>
-        <button type="submit" className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-semibold brand-btn cursor-pointer">
-          <Save className="w-4 h-4" /> Publish Live Branding
+        <button
+          type="submit"
+          disabled={isActionPending('settings')}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-semibold brand-btn cursor-pointer disabled:opacity-65"
+        >
+          {isActionPending('settings') ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          {isActionPending('settings') ? 'Publishing Branding...' : 'Publish Live Branding'}
         </button>
       </div>
 
@@ -215,7 +221,7 @@ export function AdminBrandingPage() {
 }
 
 export function AdminUsersReviewsPage() {
-  const { users, reviews, toggleUserStatus, toggleReviewApproval, replyToReview } = useApp();
+  const { users, reviews, toggleUserStatus, toggleReviewApproval, replyToReview, isActionPending } = useApp();
   const [replyText, setReplyText] = useState({});
 
   return (
@@ -263,10 +269,15 @@ export function AdminUsersReviewsPage() {
                       {u.role === 'GUEST' && (
                         <button
                           type="button"
+                          disabled={isActionPending(`user:${u.id}`)}
                           onClick={() => toggleUserStatus(u.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer disabled:opacity-60"
                         >
-                          {u.status === 'ACTIVE' ? (
+                          {isActionPending(`user:${u.id}`) ? (
+                            <>
+                              <Loader2 className="w-3 h-3 animate-spin text-blue-600" /> Updating...
+                            </>
+                          ) : u.status === 'ACTIVE' ? (
                             <>
                               <ShieldBan className="w-3 h-3 text-rose-600" /> Suspend
                             </>
@@ -289,52 +300,61 @@ export function AdminUsersReviewsPage() {
         <div className="glass-panel rounded-3xl p-6 space-y-4">
           <h2 className="font-display text-xl font-bold text-slate-900">Guest Review Moderation</h2>
           <div className="space-y-3">
-            {reviews.map((r) => (
-              <div key={r.id} className="p-4 rounded-2xl bg-white/80 border border-slate-200 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">{r.guestName}</p>
-                    <p className="text-[11px] text-slate-500">{r.roomName} • {r.date}</p>
+            {reviews.map((r) => {
+              const revBusy = isActionPending(`review:${r.id}`);
+              return (
+                <div key={r.id} className="relative overflow-hidden p-4 rounded-2xl bg-white/80 border border-slate-200 space-y-3">
+                  <PendingOverlay active={revBusy} label="Updating review..." />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">{r.guestName}</p>
+                      <p className="text-[11px] text-slate-500">{r.roomName} • {r.date}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700">
+                        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {r.rating}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={revBusy}
+                        onClick={() => toggleReviewApproval(r.id)}
+                        className={`px-3 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60 ${
+                          r.isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {revBusy && <Loader2 className="w-3 h-3 animate-spin" />}
+                        {r.isApproved ? 'Published' : 'Hidden'}
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700">
-                      <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {r.rating}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleReviewApproval(r.id)}
-                      className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
-                        r.isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {r.isApproved ? 'Published' : 'Hidden'}
-                    </button>
-                  </div>
+                  <p className="text-xs text-slate-700">{r.comment}</p>
+                  {r.reply ? (
+                    <p className="text-xs bg-slate-50 p-2.5 rounded-xl text-slate-600">
+                      <span className="font-semibold text-slate-800">Management Reply:</span> {r.reply}
+                    </p>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        disabled={revBusy}
+                        value={replyText[r.id] || ''}
+                        onChange={(e) => setReplyText({ ...replyText, [r.id]: e.target.value })}
+                        placeholder="Write official hotel reply..."
+                        className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                      />
+                      <button
+                        type="button"
+                        disabled={revBusy}
+                        onClick={() => replyToReview(r.id, replyText[r.id] || 'Thank you for your feedback!')}
+                        className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                      >
+                        {revBusy && <Loader2 className="w-3 h-3 animate-spin" />}
+                        Reply
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <p className="text-xs text-slate-700">{r.comment}</p>
-                {r.reply ? (
-                  <p className="text-xs bg-slate-50 p-2.5 rounded-xl text-slate-600">
-                    <span className="font-semibold text-slate-800">Management Reply:</span> {r.reply}
-                  </p>
-                ) : (
-                  <div className="flex gap-2">
-                    <input
-                      value={replyText[r.id] || ''}
-                      onChange={(e) => setReplyText({ ...replyText, [r.id]: e.target.value })}
-                      placeholder="Write official hotel reply..."
-                      className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => replyToReview(r.id, replyText[r.id] || 'Thank you for your feedback!')}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white cursor-pointer"
-                    >
-                      Reply
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </FeatureGate>

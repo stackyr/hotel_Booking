@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Star, XCircle, CalendarCheck } from 'lucide-react';
+import { FileText, Star, XCircle, CalendarCheck, Loader2 } from 'lucide-react';
 import { FeatureGate, useApp } from '../../context/AppContext';
 import { formatMoney } from '../../utils/billing';
 import InvoiceModal from '../../components/InvoiceModal';
+import PendingOverlay from '../../components/PendingOverlay';
 
 export default function GuestPortalPage() {
-  const { currentUser, bookings, settings, cancelMyBooking, addReview } = useApp();
+  const { currentUser, bookings, settings, cancelMyBooking, addReview, isActionPending } = useApp();
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [reviewTarget, setReviewTarget] = useState(null);
   const [rating, setRating] = useState(5);
@@ -68,9 +69,12 @@ export default function GuestPortalPage() {
             <p className="text-xs text-slate-500">Explore our suites to make your first direct reservation.</p>
           </div>
         ) : (
-          myBookings.map((b) => (
-            <div key={b.id} className="glass-panel rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
-              <div className="space-y-1.5">
+          myBookings.map((b) => {
+            const busy = isActionPending(`booking:${b.id}`);
+            return (
+              <div key={b.id} className="relative overflow-hidden glass-panel rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <PendingOverlay active={busy} label="Cancelling booking..." />
+                <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono-num text-xs font-bold text-slate-500">{b.id}</span>
                   <span
@@ -119,11 +123,12 @@ export default function GuestPortalPage() {
                   {(b.status === 'PENDING' || b.status === 'CONFIRMED') && (
                     <button
                       type="button"
+                      disabled={busy}
                       onClick={() => cancelMyBooking(b.id)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer disabled:opacity-60"
                     >
-                      <XCircle className="w-3.5 h-3.5" />
-                      Cancel
+                      {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
+                      {busy ? 'Cancelling...' : 'Cancel'}
                     </button>
                   )}
 
@@ -142,7 +147,8 @@ export default function GuestPortalPage() {
                 </div>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
 

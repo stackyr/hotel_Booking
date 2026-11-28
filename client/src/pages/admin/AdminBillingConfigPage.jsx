@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { FileText, Plus, Trash2, Save, Receipt, Upload, Image as ImageIcon, Stamp } from 'lucide-react';
+import { FileText, Plus, Trash2, Save, Receipt, Upload, Image as ImageIcon, Stamp, Loader2 } from 'lucide-react';
 import { FeatureGate, useApp } from '../../context/AppContext';
 import { formatMoney } from '../../utils/billing';
 import InvoiceModal, { InvoicePaper } from '../../components/InvoiceModal';
+import PendingOverlay from '../../components/PendingOverlay';
 
 export default function AdminBillingConfigPage() {
-  const { settings, addons, bookings, updateSettings, addAddon, deleteAddon, notify } = useApp();
+  const { settings, addons, bookings, updateSettings, addAddon, deleteAddon, isActionPending, notify } = useApp();
 
   const [inv, setInv] = useState(settings.invoiceConfig);
   const [newSlab, setNewSlab] = useState({ label: '', maxRate: 15000, percent: 18 });
@@ -454,9 +455,11 @@ export default function AdminBillingConfigPage() {
           <div className="flex justify-end">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-semibold brand-btn cursor-pointer"
+              disabled={isActionPending('settings')}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-semibold brand-btn cursor-pointer disabled:opacity-65"
             >
-              <Save className="w-4 h-4" /> Save &amp; Publish Invoice Template
+              {isActionPending('settings') ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {isActionPending('settings') ? 'Saving Template...' : 'Save & Publish Invoice Template'}
             </button>
           </div>
         </div>
@@ -542,9 +545,11 @@ export default function AdminBillingConfigPage() {
             <div className="sm:col-span-2">
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-2xl font-semibold brand-btn inline-flex items-center justify-center gap-1 cursor-pointer"
+                disabled={isActionPending('addon:create')}
+                className="w-full py-2.5 rounded-2xl font-semibold brand-btn inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-65"
               >
-                <Plus className="w-3.5 h-3.5" /> Add Item
+                {isActionPending('addon:create') ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                {isActionPending('addon:create') ? 'Adding...' : 'Add Item'}
               </button>
             </div>
             <label className="sm:col-span-12 flex items-center gap-2 text-slate-600 cursor-pointer">
@@ -558,31 +563,36 @@ export default function AdminBillingConfigPage() {
           </form>
 
           <div className="grid sm:grid-cols-2 gap-3">
-            {addons.map((a) => (
-              <div key={a.id} className="minimal-tile p-4 rounded-2xl bg-white/80 flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-bold text-slate-900">{a.name}</p>
-                    {a.showAtCheckout && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-800">
-                        Checkout Visible
-                      </span>
-                    )}
+            {addons.map((a) => {
+              const aBusy = isActionPending(`addon:${a.id}`);
+              return (
+                <div key={a.id} className="relative overflow-hidden minimal-tile p-4 rounded-2xl bg-white/80 flex items-start justify-between gap-3">
+                  <PendingOverlay active={aBusy} label="Removing item..." />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-bold text-slate-900">{a.name}</p>
+                      {a.showAtCheckout && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-800">
+                          Checkout Visible
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">{a.description}</p>
+                    <p className="font-mono-num text-xs font-bold text-slate-800 mt-2">
+                      {formatMoney(a.price, settings)} ({a.unit === 'per_night' ? 'per night' : 'per stay'})
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">{a.description}</p>
-                  <p className="font-mono-num text-xs font-bold text-slate-800 mt-2">
-                    {formatMoney(a.price, settings)} ({a.unit === 'per_night' ? 'per night' : 'per stay'})
-                  </p>
+                  <button
+                    type="button"
+                    disabled={aBusy}
+                    onClick={() => deleteAddon(a.id)}
+                    className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                  >
+                    {aBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => deleteAddon(a.id)}
-                  className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </FeatureGate>

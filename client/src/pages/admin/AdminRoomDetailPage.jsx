@@ -14,6 +14,7 @@ import {
   Coffee,
   Check,
   Sparkles,
+  Loader2,
 } from 'lucide-react';
 import { FeatureGate, useApp } from '../../context/AppContext';
 import { formatMoney } from '../../utils/billing';
@@ -37,7 +38,7 @@ const QUICK_AMENITIES = [
 export default function AdminRoomDetailPage() {
   const { roomId } = useParams();
   const navigate = useNavigate();
-  const { rooms, settings, updateRoom, notify } = useApp();
+  const { rooms, settings, updateRoom, isActionPending, notify } = useApp();
 
   const existing = rooms.find((r) => r.id === roomId);
   const [form, setForm] = useState(() => (existing ? structuredClone(existing) : null));
@@ -57,7 +58,7 @@ export default function AdminRoomDetailPage() {
     );
   }
 
-  const handleSaveAll = (e) => {
+  const handleSaveAll = async (e) => {
     e.preventDefault();
     const cleanSlug =
       form.slug?.trim() ||
@@ -65,7 +66,7 @@ export default function AdminRoomDetailPage() {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '');
-    updateRoom(existing.id, {
+    await updateRoom(existing.id, {
       ...form,
       slug: cleanSlug,
       basePrice: Number(form.basePrice),
@@ -217,9 +218,15 @@ export default function AdminRoomDetailPage() {
           </Link>
           <button
             type="submit"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-semibold brand-btn cursor-pointer"
+            disabled={isActionPending(`room:${existing.id}`)}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-semibold brand-btn cursor-pointer disabled:opacity-65"
           >
-            <Save className="w-4 h-4" /> Save All Suite Details
+            {isActionPending(`room:${existing.id}`) ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            {isActionPending(`room:${existing.id}`) ? 'Saving Changes...' : 'Save All Suite Details'}
           </button>
         </div>
       </div>
@@ -625,9 +632,15 @@ export default function AdminRoomDetailPage() {
         </div>
         <button
           type="submit"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-semibold brand-btn cursor-pointer"
+          disabled={isActionPending(`room:${existing.id}`)}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-semibold brand-btn cursor-pointer disabled:opacity-65"
         >
-          <Save className="w-4 h-4" /> Save All Changes
+          {isActionPending(`room:${existing.id}`) ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Save className="w-4 h-4" />
+          )}
+          {isActionPending(`room:${existing.id}`) ? 'Saving Changes...' : 'Save All Changes'}
         </button>
       </div>
     </form>

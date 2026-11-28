@@ -8,12 +8,14 @@ import {
   Inbox,
   Send,
   Trash2,
+  Loader2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import LiveRefreshControls from '../../components/LiveRefreshControls';
+import PendingOverlay from '../../components/PendingOverlay';
 
 export default function AdminContactsPage() {
-  const { contactMessages = [], updateContactInquiry, deleteContactInquiry, notify } = useApp();
+  const { contactMessages = [], updateContactInquiry, deleteContactInquiry, isActionPending, notify } = useApp();
 
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -123,85 +125,94 @@ export default function AdminContactsPage() {
             </p>
           </div>
         ) : (
-          filtered.map((item) => (
-            <div key={item.id} className="glass-panel rounded-3xl p-6 space-y-4">
-              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                        item.status === 'NEW'
-                          ? 'bg-rose-100 text-rose-700'
-                          : item.status === 'IN_PROGRESS'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
-                      {item.status}
-                    </span>
-                    <span className="text-[11px] text-slate-400">{item.createdAt}</span>
-                    {item.repliedAt && (
-                      <span className="text-[11px] text-emerald-700 font-medium">
-                        • Replied {item.repliedAt}
+          filtered.map((item) => {
+            const busy = isActionPending(`contact:${item.id}`);
+            return (
+              <div key={item.id} className="relative overflow-hidden glass-panel rounded-3xl p-6 space-y-4">
+                <PendingOverlay active={busy} label="Updating inquiry..." />
+                <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          item.status === 'NEW'
+                            ? 'bg-rose-100 text-rose-700'
+                            : item.status === 'IN_PROGRESS'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                        }`}
+                      >
+                        {item.status}
                       </span>
-                    )}
-                  </div>
-                  <h2 className="font-display text-xl font-bold text-slate-900">{item.subject}</h2>
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
-                    <span className="font-semibold text-slate-900">{item.name}</span>
-                    <a href={`mailto:${item.email}`} className="inline-flex items-center gap-1 hover:underline">
-                      <Mail className="w-3.5 h-3.5 text-slate-400" /> {item.email}
-                    </a>
-                    {item.phone && (
-                      <a href={`tel:${item.phone}`} className="inline-flex items-center gap-1 hover:underline">
-                        <Phone className="w-3.5 h-3.5 text-slate-400" /> {item.phone}
+                      <span className="text-[11px] text-slate-400">{item.createdAt}</span>
+                      {item.repliedAt && (
+                        <span className="text-[11px] text-emerald-700 font-medium">
+                          • Replied {item.repliedAt}
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="font-display text-xl font-bold text-slate-900">{item.subject}</h2>
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+                      <span className="font-semibold text-slate-900">{item.name}</span>
+                      <a href={`mailto:${item.email}`} className="inline-flex items-center gap-1 hover:underline">
+                        <Mail className="w-3.5 h-3.5 text-slate-400" /> {item.email}
                       </a>
-                    )}
+                      {item.phone && (
+                        <a href={`tel:${item.phone}`} className="inline-flex items-center gap-1 hover:underline">
+                          <Phone className="w-3.5 h-3.5 text-slate-400" /> {item.phone}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <select
+                      disabled={busy}
+                      value={item.status}
+                      onChange={(e) => updateContactInquiry(item.id, { status: e.target.value })}
+                      className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold disabled:opacity-60"
+                    >
+                      <option value="NEW">NEW</option>
+                      <option value="IN_PROGRESS">IN_PROGRESS</option>
+                      <option value="RESOLVED">RESOLVED</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => deleteContactInquiry(item.id)}
+                      className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 cursor-pointer disabled:opacity-60"
+                      title="Delete inquiry"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <select
-                    value={item.status}
-                    onChange={(e) => updateContactInquiry(item.id, { status: e.target.value })}
-                    className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
-                  >
-                    <option value="NEW">NEW</option>
-                    <option value="IN_PROGRESS">IN_PROGRESS</option>
-                    <option value="RESOLVED">RESOLVED</option>
-                  </select>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  {item.message}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <input
+                    disabled={busy}
+                    value={noteDrafts[item.id] ?? item.adminNote ?? ''}
+                    onChange={(e) => setNoteDrafts({ ...noteDrafts, [item.id]: e.target.value })}
+                    placeholder="Write reply message or internal front-desk note..."
+                    className="flex-1 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs disabled:opacity-60"
+                  />
                   <button
                     type="button"
-                    onClick={() => deleteContactInquiry(item.id)}
-                    className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 cursor-pointer"
-                    title="Delete inquiry"
+                    disabled={busy}
+                    onClick={() => sendReply(item)}
+                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold brand-btn cursor-pointer shrink-0 disabled:opacity-65"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    {busy ? 'Sending...' : 'Reply & Resolve'}
                   </button>
                 </div>
               </div>
-
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                {item.message}
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                <input
-                  value={noteDrafts[item.id] ?? item.adminNote ?? ''}
-                  onChange={(e) => setNoteDrafts({ ...noteDrafts, [item.id]: e.target.value })}
-                  placeholder="Write reply message or internal front-desk note..."
-                  className="flex-1 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() => sendReply(item)}
-                  className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold brand-btn cursor-pointer shrink-0"
-                >
-                  <Send className="w-3.5 h-3.5" /> Reply &amp; Resolve
-                </button>
-              </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

@@ -10,22 +10,25 @@ export default function LiveRefreshControls({ intervalMs = 15000, onSync }) {
     new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   );
 
+  const performSync = useCallback(async () => {
+    if (typeof onSync === 'function') {
+      await onSync();
+    } else {
+      await refreshAdminData();
+    }
+    return new Date().toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  }, [onSync, refreshAdminData]);
+
   const runRefresh = useCallback(
     async ({ manual = false } = {}) => {
       setIsRefreshing(true);
       try {
-        if (typeof onSync === 'function') {
-          await onSync();
-        } else {
-          await refreshAdminData();
-        }
-        setLastSyncedAt(
-          new Date().toLocaleTimeString('en-IN', {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          })
-        );
+        const stamped = await performSync();
+        setLastSyncedAt(stamped);
         if (manual) {
           notify('Latest data synced from MongoDB');
         }
@@ -33,12 +36,18 @@ export default function LiveRefreshControls({ intervalMs = 15000, onSync }) {
         setIsRefreshing(false);
       }
     },
-    [onSync, refreshAdminData, notify]
+    [performSync, notify]
   );
 
   useEffect(() => {
-    runRefresh({ manual: false });
-  }, [runRefresh]);
+    let cancelled = false;
+    performSync().then((stamped) => {
+      if (!cancelled) setLastSyncedAt(stamped);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [performSync]);
 
   useEffect(() => {
     if (!autoRefresh) return undefined;

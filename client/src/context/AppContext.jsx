@@ -52,7 +52,28 @@ export function AppProvider({ children }) {
   const [isDevUnlocked, setIsDevUnlocked] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [authTransition, setAuthTransition] = useState(null);
+  const [pendingActions, setPendingActions] = useState({});
   const [toast, setToast] = useState(null);
+
+  const runPending = useCallback(async (keys, fn) => {
+    const keyList = Array.isArray(keys) ? keys : [keys];
+    setPendingActions((prev) => {
+      const next = { ...prev };
+      for (const k of keyList) next[k] = true;
+      return next;
+    });
+    try {
+      return await fn();
+    } finally {
+      setPendingActions((prev) => {
+        const next = { ...prev };
+        for (const k of keyList) delete next[k];
+        return next;
+      });
+    }
+  }, []);
+
+  const isActionPending = useCallback((key) => Boolean(pendingActions[key]), [pendingActions]);
 
   const notify = useCallback((message, type = 'success') => {
     const id = Date.now();
@@ -342,39 +363,42 @@ export function AppProvider({ children }) {
     notify('Developer Vault locked', 'info');
   };
 
-  const toggleFeatureFlag = async (flagKey) => {
-    try {
-      const nextVal = !featureFlags[flagKey];
-      const { data } = await apiClient.patch('/dev/features', { [flagKey]: nextVal });
-      setFeatureFlags(data.featureFlags);
-      await refreshPublicData();
-      await refreshDevConsole();
-      notify(`Feature "${flagKey}" is now ${nextVal ? 'ON' : 'OFF'}`);
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to toggle feature', 'error');
-    }
-  };
+  const toggleFeatureFlag = async (flagKey) =>
+    runPending(`flag:${flagKey}`, async () => {
+      try {
+        const nextVal = !featureFlags[flagKey];
+        const { data } = await apiClient.patch('/dev/features', { [flagKey]: nextVal });
+        setFeatureFlags(data.featureFlags);
+        await refreshPublicData();
+        await refreshDevConsole();
+        notify(`Feature "${flagKey}" is now ${nextVal ? 'ON' : 'OFF'}`);
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to toggle feature', 'error');
+      }
+    });
 
-  const updateDevProvider = async (category, payload) => {
-    try {
-      await apiClient.put(`/dev/providers/${category}`, payload);
-      await refreshDevConsole();
-      await refreshPublicData();
-      notify(`${category.toUpperCase()} encrypted & saved to MongoDB`);
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to update provider', 'error');
-    }
-  };
+  const updateDevProvider = async (category, payload) =>
+    runPending(`provider:${category}`, async () => {
+      try {
+        await apiClient.put(`/dev/providers/${category}`, payload);
+        await refreshDevConsole();
+        await refreshPublicData();
+        notify(`${category.toUpperCase()} encrypted & saved to MongoDB`);
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to update provider', 'error');
+      }
+    });
 
-  const testDevProvider = async (category) => {
-    try {
-      const { data } = await apiClient.post(`/dev/providers/${category}/test`);
-      notify(data.message, data.ok ? 'success' : 'error');
-      await refreshDevConsole();
-    } catch (err) {
-      notify(err.response?.data?.error || 'Test failed', 'error');
-    }
-  };
+  const testDevProvider = async (category) =>
+    runPending(`provider-test:${category}`, async () => {
+      try {
+        const { data } = await apiClient.post(`/dev/providers/${category}/test`);
+        notify(data.message, data.ok ? 'success' : 'error');
+        await refreshDevConsole();
+      } catch (err) {
+        notify(err.response?.data?.error || 'Test failed', 'error');
+      }
+    });
 
   const downloadDevBackup = async () => {
     try {
@@ -425,124 +449,135 @@ export function AppProvider({ children }) {
     return data.check;
   };
 
-  const resolveSystemError = async (id) => {
-    try {
-      const { data } = await apiClient.patch(`/dev/errors/${id}/resolve`);
-      if (data.diagnostics) setDiagnostics(data.diagnostics);
-      if (data.errorLogs) setErrorLogs(data.errorLogs);
-      notify('Error flag marked resolved');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to resolve error', 'error');
-    }
-  };
+  const resolveSystemError = async (id) =>
+    runPending(`error:${id}`, async () => {
+      try {
+        const { data } = await apiClient.patch(`/dev/errors/${id}/resolve`);
+        if (data.diagnostics) setDiagnostics(data.diagnostics);
+        if (data.errorLogs) setErrorLogs(data.errorLogs);
+        notify('Error flag marked resolved');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to resolve error', 'error');
+      }
+    });
 
-  const resolveAllErrors = async () => {
-    try {
-      const { data } = await apiClient.post('/dev/errors/resolve-all');
-      if (data.diagnostics) setDiagnostics(data.diagnostics);
-      if (data.errorLogs) setErrorLogs(data.errorLogs);
-      notify('All active error flags cleared');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to clear errors', 'error');
-    }
-  };
+  const resolveAllErrors = async () =>
+    runPending('errors:all', async () => {
+      try {
+        const { data } = await apiClient.post('/dev/errors/resolve-all');
+        if (data.diagnostics) setDiagnostics(data.diagnostics);
+        if (data.errorLogs) setErrorLogs(data.errorLogs);
+        notify('All active error flags cleared');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to clear errors', 'error');
+      }
+    });
 
-  const triggerTestError = async (source = 'STORAGE') => {
-    try {
-      const { data } = await apiClient.post('/dev/errors/test', { source });
-      if (data.diagnostics) setDiagnostics(data.diagnostics);
-      if (data.errorLogs) setErrorLogs(data.errorLogs);
-      notify(`Simulated ${source} error flag triggered`, 'error');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Simulation failed', 'error');
-    }
-  };
+  const triggerTestError = async (source = 'STORAGE') =>
+    runPending('errors:test', async () => {
+      try {
+        const { data } = await apiClient.post('/dev/errors/test', { source });
+        if (data.diagnostics) setDiagnostics(data.diagnostics);
+        if (data.errorLogs) setErrorLogs(data.errorLogs);
+        notify(`Simulated ${source} error flag triggered`, 'error');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Simulation failed', 'error');
+      }
+    });
 
   // Admin Settings & Rooms
-  const updateSettings = async (partial) => {
-    try {
-      const { data } = await apiClient.put('/admin/settings', partial);
-      setSettings(data.settings);
-      notify('Hotel branding & settings saved to MongoDB');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to save settings', 'error');
-    }
-  };
+  const updateSettings = async (partial) =>
+    runPending('settings', async () => {
+      try {
+        const { data } = await apiClient.put('/admin/settings', partial);
+        setSettings(data.settings);
+        notify('Hotel branding & settings saved to MongoDB');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to save settings', 'error');
+      }
+    });
 
-  const addRoom = async (roomData) => {
-    try {
-      await apiClient.post('/admin/rooms', roomData);
-      await refreshAdminData();
-      await refreshPublicData();
-      notify(`Room category "${roomData.name}" created`);
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to create room', 'error');
-    }
-  };
+  const addRoom = async (roomData) =>
+    runPending('room:create', async () => {
+      try {
+        await apiClient.post('/admin/rooms', roomData);
+        await refreshAdminData();
+        await refreshPublicData();
+        notify(`Room category "${roomData.name}" created`);
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to create room', 'error');
+      }
+    });
 
-  const updateRoom = async (roomId, patch) => {
-    try {
-      await apiClient.put(`/admin/rooms/${roomId}`, patch);
-      await refreshAdminData();
-      await refreshPublicData();
-      notify('Room updated in MongoDB');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to update room', 'error');
-    }
-  };
+  const updateRoom = async (roomId, patch) =>
+    runPending(`room:${roomId}`, async () => {
+      try {
+        await apiClient.put(`/admin/rooms/${roomId}`, patch);
+        await refreshAdminData();
+        await refreshPublicData();
+        notify('Room updated in MongoDB');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to update room', 'error');
+      }
+    });
 
-  const updatePhysicalRoomStatus = async (roomCategoryId, physicalRoomId, status) => {
-    try {
-      await apiClient.patch(`/admin/rooms/${roomCategoryId}/physical/${physicalRoomId}`, { status });
-      await refreshAdminData();
-      await refreshPublicData();
-      notify(`Room status updated to ${status}`);
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to update room status', 'error');
-    }
-  };
+  const updatePhysicalRoomStatus = async (roomCategoryId, physicalRoomId, status) =>
+    runPending([`room:${roomCategoryId}`, `unit:${physicalRoomId}`], async () => {
+      try {
+        await apiClient.patch(`/admin/rooms/${roomCategoryId}/physical/${physicalRoomId}`, { status });
+        await refreshAdminData();
+        await refreshPublicData();
+        notify(`Room status updated to ${status}`);
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to update room status', 'error');
+      }
+    });
 
   // Addons & Coupons
-  const addAddon = async (addon) => {
-    try {
-      await apiClient.post('/admin/addons', addon);
-      await refreshAdminData();
-      await refreshPublicData();
-      notify('Billing add-on created');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to add item', 'error');
-    }
-  };
+  const addAddon = async (addon) =>
+    runPending('addon:create', async () => {
+      try {
+        await apiClient.post('/admin/addons', addon);
+        await refreshAdminData();
+        await refreshPublicData();
+        notify('Billing add-on created');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to add item', 'error');
+      }
+    });
 
-  const deleteAddon = async (addonId) => {
-    try {
-      await apiClient.delete(`/admin/addons/${addonId}`);
-      await refreshAdminData();
-      await refreshPublicData();
-      notify('Billing add-on removed', 'info');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to remove item', 'error');
-    }
-  };
+  const deleteAddon = async (addonId) =>
+    runPending(`addon:${addonId}`, async () => {
+      try {
+        await apiClient.delete(`/admin/addons/${addonId}`);
+        await refreshAdminData();
+        await refreshPublicData();
+        notify('Billing add-on removed', 'info');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to remove item', 'error');
+      }
+    });
 
-  const addCoupon = async (coupon) => {
-    try {
-      await apiClient.post('/admin/coupons', coupon);
-      await refreshAdminData();
-      notify(`Coupon ${coupon.code} created`);
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to create coupon', 'error');
-    }
-  };
+  const addCoupon = async (coupon) =>
+    runPending('coupon:create', async () => {
+      try {
+        await apiClient.post('/admin/coupons', coupon);
+        await refreshAdminData();
+        notify(`Coupon ${coupon.code} created`);
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to create coupon', 'error');
+      }
+    });
 
-  const toggleCoupon = async (couponId) => {
-    try {
-      await apiClient.patch(`/admin/coupons/${couponId}/toggle`);
-      await refreshAdminData();
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to toggle coupon', 'error');
-    }
-  };
+  const toggleCoupon = async (couponId) =>
+    runPending(`coupon:${couponId}`, async () => {
+      try {
+        await apiClient.patch(`/admin/coupons/${couponId}/toggle`);
+        await refreshAdminData();
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to toggle coupon', 'error');
+      }
+    });
 
   const validatePromoCode = async (code, nights) => {
     try {
@@ -579,47 +614,51 @@ export function AppProvider({ children }) {
     }
   };
 
-  const cancelMyBooking = async (bookingRef) => {
-    try {
-      await apiClient.post(`/public/bookings/${bookingRef}/cancel`);
-      await refreshGuestBookings();
-      await refreshPublicData();
-      notify('Booking cancelled & room lock released', 'info');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to cancel booking', 'error');
-    }
-  };
+  const cancelMyBooking = async (bookingRef) =>
+    runPending(`booking:${bookingRef}`, async () => {
+      try {
+        await apiClient.post(`/public/bookings/${bookingRef}/cancel`);
+        await refreshGuestBookings();
+        await refreshPublicData();
+        notify('Booking cancelled & room lock released', 'info');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to cancel booking', 'error');
+      }
+    });
 
-  const updateBooking = async (bookingId, patch) => {
-    try {
-      await apiClient.patch(`/admin/bookings/${bookingId}`, patch);
-      await refreshAdminData();
-      await refreshPublicData();
-      notify('Booking updated');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to update booking', 'error');
-    }
-  };
+  const updateBooking = async (bookingId, patch) =>
+    runPending(`booking:${bookingId}`, async () => {
+      try {
+        await apiClient.patch(`/admin/bookings/${bookingId}`, patch);
+        await refreshAdminData();
+        await refreshPublicData();
+        notify('Booking updated');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to update booking', 'error');
+      }
+    });
 
-  const addBookingLineItem = async (bookingId, item) => {
-    try {
-      await apiClient.post(`/admin/bookings/${bookingId}/line-items`, item);
-      await refreshAdminData();
-      notify('Extra charge added to guest bill');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to add charge', 'error');
-    }
-  };
+  const addBookingLineItem = async (bookingId, item) =>
+    runPending([`folio:${bookingId}`, `booking:${bookingId}`], async () => {
+      try {
+        await apiClient.post(`/admin/bookings/${bookingId}/line-items`, item);
+        await refreshAdminData();
+        notify('Extra charge added to guest bill');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to add charge', 'error');
+      }
+    });
 
-  const removeBookingLineItem = async (bookingId, lineItemId) => {
-    try {
-      await apiClient.delete(`/admin/bookings/${bookingId}/line-items/${lineItemId}`);
-      await refreshAdminData();
-      notify('Line item removed', 'info');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to remove item', 'error');
-    }
-  };
+  const removeBookingLineItem = async (bookingId, lineItemId) =>
+    runPending([`folio:${bookingId}`, `booking:${bookingId}`], async () => {
+      try {
+        await apiClient.delete(`/admin/bookings/${bookingId}/line-items/${lineItemId}`);
+        await refreshAdminData();
+        notify('Line item removed', 'info');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to remove item', 'error');
+      }
+    });
 
   // Reviews, Users, Contact Inquiries
   const addReview = async (review) => {
@@ -635,35 +674,39 @@ export function AppProvider({ children }) {
   const toggleReviewApproval = async (reviewId) => {
     const target = reviews.find((r) => r.id === reviewId);
     if (!target) return;
-    try {
-      await apiClient.patch(`/admin/reviews/${reviewId}`, { isApproved: !target.isApproved });
-      await refreshAdminData();
-      await refreshPublicData();
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to update review', 'error');
-    }
+    await runPending(`review:${reviewId}`, async () => {
+      try {
+        await apiClient.patch(`/admin/reviews/${reviewId}`, { isApproved: !target.isApproved });
+        await refreshAdminData();
+        await refreshPublicData();
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to update review', 'error');
+      }
+    });
   };
 
-  const replyToReview = async (reviewId, reply) => {
-    try {
-      await apiClient.patch(`/admin/reviews/${reviewId}`, { reply });
-      await refreshAdminData();
-      await refreshPublicData();
-      notify('Management reply posted');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to post reply', 'error');
-    }
-  };
+  const replyToReview = async (reviewId, reply) =>
+    runPending(`review:${reviewId}`, async () => {
+      try {
+        await apiClient.patch(`/admin/reviews/${reviewId}`, { reply });
+        await refreshAdminData();
+        await refreshPublicData();
+        notify('Management reply posted');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to post reply', 'error');
+      }
+    });
 
-  const toggleUserStatus = async (userId) => {
-    try {
-      await apiClient.patch(`/admin/users/${userId}/status`);
-      await refreshAdminData();
-      notify('User status updated');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to update user', 'error');
-    }
-  };
+  const toggleUserStatus = async (userId) =>
+    runPending(`user:${userId}`, async () => {
+      try {
+        await apiClient.patch(`/admin/users/${userId}/status`);
+        await refreshAdminData();
+        notify('User status updated');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to update user', 'error');
+      }
+    });
 
   const submitContactInquiry = async (form) => {
     try {
@@ -679,25 +722,27 @@ export function AppProvider({ children }) {
     }
   };
 
-  const updateContactInquiry = async (id, patch) => {
-    try {
-      await apiClient.patch(`/admin/contacts/${id}`, patch);
-      await refreshAdminData();
-      notify('Inquiry updated');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to update inquiry', 'error');
-    }
-  };
+  const updateContactInquiry = async (id, patch) =>
+    runPending(`contact:${id}`, async () => {
+      try {
+        await apiClient.patch(`/admin/contacts/${id}`, patch);
+        await refreshAdminData();
+        notify('Inquiry updated');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to update inquiry', 'error');
+      }
+    });
 
-  const deleteContactInquiry = async (id) => {
-    try {
-      await apiClient.delete(`/admin/contacts/${id}`);
-      await refreshAdminData();
-      notify('Inquiry deleted', 'info');
-    } catch (err) {
-      notify(err.response?.data?.error || 'Failed to delete inquiry', 'error');
-    }
-  };
+  const deleteContactInquiry = async (id) =>
+    runPending(`contact:${id}`, async () => {
+      try {
+        await apiClient.delete(`/admin/contacts/${id}`);
+        await refreshAdminData();
+        notify('Inquiry deleted', 'info');
+      } catch (err) {
+        notify(err.response?.data?.error || 'Failed to delete inquiry', 'error');
+      }
+    });
 
   // Merge public capabilities safely with unlocked devProviders
   const mergedDevProviders = {
@@ -738,6 +783,8 @@ export function AppProvider({ children }) {
         isDevUnlocked,
         isLoggingOut,
         authTransition,
+        pendingActions,
+        isActionPending,
         refreshPublicData,
         refreshAdminData,
         login,

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Plus, FileText, Search, Receipt, Trash2, CheckCircle2 } from 'lucide-react';
+import { Plus, FileText, Search, Receipt, Trash2, CheckCircle2, Loader2 } from 'lucide-react';
 import { FeatureGate, useApp } from '../../context/AppContext';
 import { formatMoney } from '../../utils/billing';
 import InvoiceModal from '../../components/InvoiceModal';
 import LiveRefreshControls from '../../components/LiveRefreshControls';
+import PendingOverlay from '../../components/PendingOverlay';
 
 export default function AdminBookingsPage() {
   const {
@@ -15,6 +16,7 @@ export default function AdminBookingsPage() {
     createBooking,
     addBookingLineItem,
     removeBookingLineItem,
+    isActionPending,
     notify,
   } = useApp();
 
@@ -23,6 +25,7 @@ export default function AdminBookingsPage() {
   const [invoiceBooking, setInvoiceBooking] = useState(null);
   const [folioBookingId, setFolioBookingId] = useState(null);
   const [showWalkIn, setShowWalkIn] = useState(false);
+  const [creatingWalkIn, setCreatingWalkIn] = useState(false);
 
   const [customCharge, setCustomCharge] = useState({ label: '', amount: 500, isDiscount: false });
   const [walkIn, setWalkIn] = useState(() => ({
@@ -78,17 +81,23 @@ export default function AdminBookingsPage() {
 
   const handleWalkInSubmit = async (e) => {
     e.preventDefault();
-    const res = await createBooking({
-      ...walkIn,
-      paidNow: Number(walkIn.paidNow || 0),
-      source: 'WALK_IN',
-    });
-    if (!res.ok) {
-      notify(res.error, 'error');
-      return;
+    if (creatingWalkIn) return;
+    setCreatingWalkIn(true);
+    try {
+      const res = await createBooking({
+        ...walkIn,
+        paidNow: Number(walkIn.paidNow || 0),
+        source: 'WALK_IN',
+      });
+      if (!res.ok) {
+        notify(res.error, 'error');
+        return;
+      }
+      setShowWalkIn(false);
+      setWalkIn({ ...walkIn, guestName: '', guestEmail: '', guestPhone: '', paidNow: 0 });
+    } finally {
+      setCreatingWalkIn(false);
     }
-    setShowWalkIn(false);
-    setWalkIn({ ...walkIn, guestName: '', guestEmail: '', guestPhone: '', paidNow: 0 });
   };
 
   return (
@@ -139,8 +148,10 @@ export default function AdminBookingsPage() {
       <div className="space-y-4">
         {filtered.map((b) => {
           const roomCat = rooms.find((r) => r.id === b.roomCategoryId);
+          const busy = isActionPending(`booking:${b.id}`);
           return (
-            <div key={b.id} className="glass-panel rounded-3xl p-5 space-y-4">
+            <div key={b.id} className="relative overflow-hidden glass-panel rounded-3xl p-5 space-y-4">
+              <PendingOverlay active={busy} label="Updating booking status..." />
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -161,9 +172,10 @@ export default function AdminBookingsPage() {
                 <div className="flex flex-wrap items-center gap-3">
                   <FeatureGate flag="enableMultiRoomAssignment">
                     <select
+                      disabled={busy}
                       value={b.assignedRoomNumber || ''}
                       onChange={(e) => updateBooking(b.id, { assignedRoomNumber: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
+                      className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold disabled:opacity-60"
                     >
                       <option value="">Assign Room #</option>
                       {roomCat?.physicalRooms.map((pr) => (
@@ -175,9 +187,10 @@ export default function AdminBookingsPage() {
                   </FeatureGate>
 
                   <select
+                    disabled={busy}
                     value={b.status}
                     onChange={(e) => updateBooking(b.id, { status: e.target.value })}
-                    className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
+                    className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold disabled:opacity-60"
                   >
                     <option value="PENDING">PENDING</option>
                     <option value="CONFIRMED">CONFIRMED</option>
@@ -202,8 +215,9 @@ export default function AdminBookingsPage() {
                   <FeatureGate flag="enableAddonsAndServices">
                     <button
                       type="button"
+                      disabled={busy}
                       onClick={() => setFolioBookingId(b.id)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer disabled:opacity-60"
                     >
                       <Receipt className="w-3.5 h-3.5" /> Edit Bill / Add Charges
                     </button>
@@ -212,12 +226,14 @@ export default function AdminBookingsPage() {
                   {b.paymentStatus !== 'PAID' && (
                     <button
                       type="button"
+                      disabled={busy}
                       onClick={() =>
                         updateBooking(b.id, { paidAmount: b.totalAmount, paymentStatus: 'PAID' })
                       }
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer disabled:opacity-60"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Mark Fully Paid
+                      {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                      {busy ? 'Updating...' : 'Mark Fully Paid'}
                     </button>
                   )}
                 </div>
@@ -238,7 +254,8 @@ export default function AdminBookingsPage() {
       {/* Edit Folio / Custom Bill Line Items Modal */}
       {activeFolioBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="relative overflow-hidden bg-white rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <PendingOverlay active={isActionPending(`folio:${activeFolioBooking.id}`)} label="Updating guest folio..." />
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="font-display text-xl font-bold text-slate-900">
@@ -386,8 +403,13 @@ export default function AdminBookingsPage() {
               >
                 Cancel
               </button>
-              <button type="submit" className="px-5 py-2 rounded-full text-xs font-semibold brand-btn cursor-pointer">
-                Check-In Guest
+              <button
+                type="submit"
+                disabled={creatingWalkIn}
+                className="px-5 py-2 rounded-full text-xs font-semibold brand-btn inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-65"
+              >
+                {creatingWalkIn && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {creatingWalkIn ? 'Checking In...' : 'Check-In Guest'}
               </button>
             </div>
           </form>
