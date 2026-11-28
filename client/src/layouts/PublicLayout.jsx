@@ -33,7 +33,9 @@ export default function PublicLayout() {
     });
   };
 
+  const authBypassRoute = ['/login', '/forgot-password', '/reset-password'].includes(location.pathname);
   const maintenanceActive =
+    !authBypassRoute &&
     devProviders?.system?.maintenanceMode &&
     currentUser?.role !== 'ADMIN' &&
     currentUser?.role !== 'DEVELOPER';

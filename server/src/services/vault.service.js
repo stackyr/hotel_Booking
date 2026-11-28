@@ -2,6 +2,9 @@ import crypto from 'node:crypto';
 import { env } from '../config/env.js';
 
 function getMasterKey() {
+  if (!env.masterKeyHex || env.masterKeyHex.length < 32) {
+    throw new Error('MASTER_ENCRYPTION_KEY is missing or too short.');
+  }
   const buf = Buffer.from(env.masterKeyHex, 'hex');
   if (buf.length !== 32) {
     return crypto.createHash('sha256').update(env.masterKeyHex).digest();

@@ -134,6 +134,33 @@ router.put('/settings', requireRole('ADMIN', 'DEVELOPER'), async (req, res, next
   }
 });
 
+function pickAllowed(body, keys) {
+  const out = {};
+  for (const k of keys) {
+    if (body && body[k] !== undefined) out[k] = body[k];
+  }
+  return out;
+}
+
+const ROOM_ALLOWED_FIELDS = [
+  'name',
+  'categoryBadge',
+  'shortDesc',
+  'description',
+  'basePrice',
+  'weekendSurgePercent',
+  'sizeSqFt',
+  'maxAdults',
+  'maxChildren',
+  'bedType',
+  'viewType',
+  'amenities',
+  'images',
+  'physicalRooms',
+  'mealPlans',
+  'isActive',
+];
+
 // Rooms CRUD
 router.post('/rooms', requireRole('ADMIN', 'DEVELOPER'), async (req, res, next) => {
   try {
@@ -142,7 +169,8 @@ router.post('/rooms', requireRole('ADMIN', 'DEVELOPER'), async (req, res, next) 
       String(req.body.name || 'suite')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-');
-    const created = await RoomCategory.create({ ...req.body, slug: `${slug}-${Date.now().toString().slice(-4)}` });
+    const payload = pickAllowed(req.body, ROOM_ALLOWED_FIELDS);
+    const created = await RoomCategory.create({ ...payload, slug: `${slug}-${Date.now().toString().slice(-4)}` });
     await writeAudit({ req, action: 'CREATED_ROOM_CATEGORY', target: created.name });
     return res.status(201).json({ ok: true, room: formatRoomDoc(created) });
   } catch (err) {
@@ -152,7 +180,8 @@ router.post('/rooms', requireRole('ADMIN', 'DEVELOPER'), async (req, res, next) 
 
 router.put('/rooms/:id', requireRole('ADMIN', 'DEVELOPER'), async (req, res, next) => {
   try {
-    const updated = await RoomCategory.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const payload = pickAllowed(req.body, ROOM_ALLOWED_FIELDS);
+    const updated = await RoomCategory.findByIdAndUpdate(req.params.id, payload, { new: true });
     if (!updated) return res.status(404).json({ ok: false, error: 'Room not found.' });
     await writeAudit({ req, action: 'UPDATED_ROOM_CATEGORY', target: updated.name });
     return res.json({ ok: true, room: formatRoomDoc(updated) });
@@ -231,7 +260,15 @@ router.patch('/bookings/:bookingRef', async (req, res, next) => {
   try {
     const booking = await Booking.findOne({ bookingRef: req.params.bookingRef });
     if (!booking) return res.status(404).json({ ok: false, error: 'Booking not found.' });
-    Object.assign(booking, req.body);
+    const allowedPatch = pickAllowed(req.body, [
+      'status',
+      'assignedRoomNumber',
+      'paymentStatus',
+      'paidAmount',
+      'paymentMethod',
+      'specialRequest',
+    ]);
+    Object.assign(booking, allowedPatch);
     await booking.save();
 
     if (['CANCELLED', 'NO_SHOW', 'CHECKED_OUT'].includes(booking.status)) {

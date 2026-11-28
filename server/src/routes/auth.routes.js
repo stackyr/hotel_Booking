@@ -33,12 +33,22 @@ function sanitizeUser(user) {
 }
 
 function cookieOptions(maxAgeMs) {
+  const sameSite = env.cookieSameSite === 'none' ? 'none' : 'lax';
   return {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.isProd,
+    sameSite,
+    secure: env.isProd || sameSite === 'none',
     maxAge: maxAgeMs,
     path: '/',
+  };
+}
+
+function clearCookieOptions() {
+  const sameSite = env.cookieSameSite === 'none' ? 'none' : 'lax';
+  return {
+    path: '/',
+    sameSite,
+    secure: env.isProd || sameSite === 'none',
   };
 }
 
@@ -177,20 +187,64 @@ router.post('/demo-login', authRateLimiter, async (req, res, next) => {
 
 router.post('/google', authRateLimiter, async (req, res, next) => {
   try {
-    const oauthVault = await DeveloperVault.findOne({ category: 'oauth' }).lean();
+    const [oauthVault, settings] = await Promise.all([
+      DeveloperVault.findOne({ category: 'oauth' }).lean(),
+      HotelSettings.findById('default').lean(),
+    ]);
     if (!oauthVault?.publicConfig?.googleEnabled) {
       return res.status(403).json({ ok: false, error: 'Google OAuth is disabled in Developer Mode.' });
     }
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const name = String(req.body?.name || '').trim();
-    if (!email) {
+
+    let verifiedEmail = '';
+    let verifiedName = '';
+    let googleSub = '';
+
+    const credential = String(req.body?.credential || '').trim();
+    if (credential) {
+      const verifyRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+      );
+      if (!verifyRes.ok) {
+        return res.status(401).json({ ok: false, error: 'Invalid Google OAuth credential.' });
+      }
+      const payload = await verifyRes.json();
+      const expectedAud = oauthVault?.publicConfig?.googleClientId;
+      if (expectedAud && payload.aud !== expectedAud) {
+        return res.status(401).json({ ok: false, error: 'Google token audience mismatch.' });
+      }
+      if (payload.email_verified !== 'true' || !payload.email) {
+        return res.status(401).json({ ok: false, error: 'Google email is not verified.' });
+      }
+      verifiedEmail = String(payload.email).trim().toLowerCase();
+      verifiedName = String(payload.name || verifiedEmail.split('@')[0]).trim();
+      googleSub = String(payload.sub || '');
+    } else if (settings?.featureFlags?.enableDemoRoleSwitcher) {
+      // Demo email-only shortcut allowed strictly when Super-Admin enables Demo Switcher & never for privileged roles
+      verifiedEmail = String(req.body?.email || '').trim().toLowerCase();
+      verifiedName = String(req.body?.name || '').trim();
+    } else {
+      return res.status(400).json({
+        ok: false,
+        error: 'Verified Google ID token credential required in production.',
+      });
+    }
+
+    if (!verifiedEmail) {
       return res.status(400).json({ ok: false, error: 'Verified Google email required.' });
     }
-    let user = await User.findOne({ email });
+
+    let user = await User.findOne({ email: verifiedEmail });
+    if (user && !credential && user.role !== 'GUEST') {
+      return res.status(403).json({
+        ok: false,
+        error: 'Privileged accounts cannot sign in via unverified email fallback.',
+      });
+    }
     if (!user) {
       user = await User.create({
-        name: name || email.split('@')[0],
-        email,
+        name: verifiedName || verifiedEmail.split('@')[0],
+        email: verifiedEmail,
+        googleId: googleSub,
         role: 'GUEST',
         authMethod: 'GOOGLE',
         isVerified: true,
@@ -223,8 +277,8 @@ router.post('/refresh', async (req, res, next) => {
     // Reuse detection: if token already revoked, kill the entire session family!
     if (session.revokedAt || session.expiresAt < new Date()) {
       await RefreshSession.updateMany({ familyId: session.familyId }, { revokedAt: new Date() });
-      res.clearCookie('access_token', { path: '/' });
-      res.clearCookie('refresh_token', { path: '/' });
+      res.clearCookie('access_token', clearCookieOptions());
+      res.clearCookie('refresh_token', clearCookieOptions());
       return res.status(401).json({ ok: false, error: 'Session expired or revoked.' });
     }
 
@@ -247,9 +301,9 @@ router.post('/logout', async (req, res) => {
   if (rawRefresh) {
     await RefreshSession.updateOne({ tokenHash: hashToken(rawRefresh) }, { revokedAt: new Date() });
   }
-  res.clearCookie('access_token', { path: '/' });
-  res.clearCookie('refresh_token', { path: '/' });
-  res.clearCookie('dev_stepup', { path: '/' });
+  res.clearCookie('access_token', clearCookieOptions());
+  res.clearCookie('refresh_token', clearCookieOptions());
+  res.clearCookie('dev_stepup', clearCookieOptions());
   return res.json({ ok: true });
 });
 

@@ -12,4 +12,21 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('recharts')) return 'charts-vendor';
+          if (id.includes('framer-motion') || id.includes('lenis')) return 'motion-vendor';
+          if (id.includes('lucide-react')) return 'icons-vendor';
+          if (id.includes('react-router') || id.includes('@tanstack') || id.includes('react-dom') || id.includes('/react/')) {
+            return 'react-vendor';
+          }
+        },
+      },
+    },
+  },
 });

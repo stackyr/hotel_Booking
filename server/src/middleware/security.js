@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
 import { env } from '../config/env.js';
-import { HotelSettings, User } from '../models/index.js';
+import { DeveloperVault, HotelSettings, User } from '../models/index.js';
 
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -101,6 +101,20 @@ export function requireFeature(flagKey) {
     }
     return next();
   };
+}
+
+export async function rejectIfMaintenanceMode(req, res, next) {
+  if (req.user && ['ADMIN', 'DEVELOPER'].includes(req.user.role)) {
+    return next();
+  }
+  const sysVault = await DeveloperVault.findOne({ category: 'system' }).lean();
+  if (sysVault?.publicConfig?.maintenanceMode) {
+    return res.status(503).json({
+      ok: false,
+      error: 'System is currently in scheduled maintenance mode. Please try again shortly.',
+    });
+  }
+  return next();
 }
 
 export function validate(schema) {

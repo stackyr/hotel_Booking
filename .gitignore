@@ -15,7 +15,8 @@ npm-debug.log*
 server/.env
 server/.mongodb-data/
 
-# OS & Editor
+# OS & Editor & Vercel
 .DS_Store
 Thumbs.db
 .vscode/
+.vercel/

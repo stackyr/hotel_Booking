@@ -10,7 +10,6 @@ export default function AdminBookingsPage() {
     rooms,
     addons,
     settings,
-    featureFlags,
     updateBooking,
     createBooking,
     addBookingLineItem,

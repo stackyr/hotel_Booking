@@ -1,3 +1,4 @@
+import { Component } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppProvider, useApp } from './context/AppContext';
@@ -23,6 +24,38 @@ import AdminContactsPage from './pages/admin/AdminContactsPage';
 import DevConsolePage from './pages/dev/DevConsolePage';
 
 const queryClient = new QueryClient();
+
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || 'Unexpected rendering error.' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
+          <div className="glass-panel rounded-3xl p-8 max-w-md w-full text-center space-y-4">
+            <h1 className="font-display text-2xl font-bold text-slate-900">Something went wrong</h1>
+            <p className="text-xs text-slate-600">{this.state.message}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-6 py-2.5 rounded-full text-xs font-semibold brand-btn cursor-pointer"
+            >
+              Reload Application
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function AppRoutes() {
   const { isBootstrapping, bootError } = useApp();
@@ -94,13 +127,15 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AppProvider>
-        <BrowserRouter>
-          <SplashPreloader />
-          <AppRoutes />
-        </BrowserRouter>
-      </AppProvider>
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <AppProvider>
+          <BrowserRouter>
+            <SplashPreloader />
+            <AppRoutes />
+          </BrowserRouter>
+        </AppProvider>
+      </QueryClientProvider>
+    </AppErrorBoundary>
   );
 }

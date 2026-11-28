@@ -14,6 +14,7 @@ import {
 import {
   attachUserIfPresent,
   publicWriteLimiter,
+  rejectIfMaintenanceMode,
   requireFeature,
   validate,
   verifyAuth,
@@ -229,6 +230,7 @@ router.post(
   '/bookings',
   publicWriteLimiter,
   attachUserIfPresent,
+  rejectIfMaintenanceMode,
   validate(bookingCreateSchema),
   async (req, res, next) => {
     try {
@@ -443,6 +445,7 @@ router.post(
 router.post(
   '/contact',
   publicWriteLimiter,
+  rejectIfMaintenanceMode,
   validate(
     z.object({
       name: z.string().min(2).max(80),

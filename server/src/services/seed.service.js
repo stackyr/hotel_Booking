@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { env } from '../config/env.js';
 import {
   AddonCatalog,
   AuditLog,
@@ -20,6 +21,17 @@ const addDaysIso = (offset) => {
   d.setDate(d.getDate() + offset);
   return d.toISOString().split('T')[0];
 };
+
+export async function ensureSeedOnce() {
+  if (!globalThis.__hotelSeedPromise) {
+    globalThis.__hotelSeedPromise = ensureInitialDatabaseSeed().catch((err) => {
+      if (err?.code === 11000) return; // Parallel serverless cold-start seed completed first
+      globalThis.__hotelSeedPromise = null;
+      throw err;
+    });
+  }
+  return globalThis.__hotelSeedPromise;
+}
 
 export async function ensureInitialDatabaseSeed() {
   const settingsExist = await HotelSettings.findById('default').lean();
@@ -122,7 +134,7 @@ export async function ensureInitialDatabaseSeed() {
       enableMultiRoomAssignment: true,
       enableStaffRole: true,
       enableGalleryAndCmsPages: true,
-      enableDemoRoleSwitcher: true,
+      enableDemoRoleSwitcher: !env.isProd,
     },
   });
 
@@ -566,9 +578,9 @@ export async function ensureInitialDatabaseSeed() {
       provider: 'google',
       isEnabled: true,
       publicConfig: {
-        googleEnabled: true,
+        googleEnabled: !env.isProd,
         googleClientId: '74829104-aurelia.apps.googleusercontent.com',
-        callbackUrl: 'http://localhost:5000/api/v1/auth/google/callback',
+        callbackUrl: `${env.clientUrl}/api/v1/auth/google/callback`,
         emailVerificationRequired: true,
         phoneOtpEnabled: true,
         sessionExpiryDays: 7,

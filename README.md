@@ -153,6 +153,28 @@ npm run lint
 
 ---
 
+## Deploying to Vercel (Production)
+
+This repository is pre-configured for **single-domain full-stack deployment on Vercel** via [`vercel.json`](vercel.json) and [`api/index.js`](api/index.js):
+- **Frontend (`client/dist`)** is served globally on Vercel CDN with SPA routing fallback and security headers.
+- **Backend (`/api/*`)** routes to the serverless Express entrypoint at `api/index.js` on the **exact same origin**, so `HttpOnly`, `SameSite=Lax`, `Secure` cookies work across all browsers without cross-site CORS issues.
+- **Serverless MongoDB Pooling**: Connections are cached globally (`maxPoolSize: 10`) and fresh production databases auto-seed once with `enableDemoRoleSwitcher: false`.
+
+### Vercel Environment Variables
+Add the following in **Vercel Project Settings -> Environment Variables**:
+
+| Variable | Required | Description |
+| :--- | :---: | :--- |
+| `NODE_ENV` | Yes | Set to `production` |
+| `MONGO_URI` | Yes | MongoDB Atlas connection string (`mongodb+srv://...`) |
+| `MASTER_ENCRYPTION_KEY` | Yes | 64-character hex string (32 bytes) for `AES-256-GCM` vault |
+| `JWT_ACCESS_SECRET` | Yes | High-entropy random secret for 15m access JWTs |
+| `JWT_REFRESH_SECRET` | Yes | High-entropy random secret for refresh session rotation |
+| `JWT_STEPUP_SECRET` | Yes | High-entropy random secret for Developer Step-Up 2FA tokens |
+| `CLIENT_URL` | Optional | Auto-detected from `VERCEL_PROJECT_PRODUCTION_URL`; set if adding a custom domain |
+
+---
+
 ## Default Seeded Credentials (Development Bootstrap)
 > Change all default passwords and turn OFF `enableDemoRoleSwitcher` in `/dev-console` before going live in production.
 

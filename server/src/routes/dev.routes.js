@@ -72,10 +72,11 @@ router.post(
         { expiresIn: '15m' }
       );
 
+      const sameSite = env.cookieSameSite === 'none' ? 'none' : 'lax';
       res.cookie('dev_stepup', stepToken, {
         httpOnly: true,
-        sameSite: 'lax',
-        secure: env.isProd,
+        sameSite,
+        secure: env.isProd || sameSite === 'none',
         maxAge: 15 * 60 * 1000,
         path: '/',
       });
@@ -89,7 +90,8 @@ router.post(
 );
 
 router.post('/lock', (req, res) => {
-  res.clearCookie('dev_stepup', { path: '/' });
+  const sameSite = env.cookieSameSite === 'none' ? 'none' : 'lax';
+  res.clearCookie('dev_stepup', { path: '/', sameSite, secure: env.isProd || sameSite === 'none' });
   return res.json({ ok: true });
 });
 
@@ -108,10 +110,11 @@ router.post('/demo-unlock', async (req, res, next) => {
       env.jwtStepUpSecret,
       { expiresIn: '15m' }
     );
+    const sameSite = env.cookieSameSite === 'none' ? 'none' : 'lax';
     res.cookie('dev_stepup', stepToken, {
       httpOnly: true,
-      sameSite: 'lax',
-      secure: env.isProd,
+      sameSite,
+      secure: env.isProd || sameSite === 'none',
       maxAge: 15 * 60 * 1000,
       path: '/',
     });
