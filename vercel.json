@@ -6,7 +6,13 @@
       "framework": "vite",
       "installCommand": "npm install --include=dev",
       "buildCommand": "npm run build",
-      "outputDirectory": "dist"
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/((?!assets/|images/|favicon\\.svg|icons\\.svg|robots\\.txt).*)",
+          "destination": "/index.html"
+        }
+      ]
     },
     "server": {
       "root": "server",
@@ -23,28 +29,9 @@
       }
     },
     {
-      "source": "/assets/(.*)",
-      "destination": {
-        "service": "client"
-      }
-    },
-    {
-      "source": "/images/(.*)",
-      "destination": {
-        "service": "client"
-      }
-    },
-    {
-      "source": "/(favicon\\.svg|icons\\.svg|robots\\.txt)",
-      "destination": {
-        "service": "client"
-      }
-    },
-    {
       "source": "/(.*)",
       "destination": {
-        "service": "client",
-        "path": "/index.html"
+        "service": "client"
       }
     }
   ],
