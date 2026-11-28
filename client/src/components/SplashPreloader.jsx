@@ -5,16 +5,20 @@ import { useApp } from '../context/AppContext';
 
 export default function SplashPreloader() {
   const { settings, isBootstrapping } = useApp();
-  const [timerDone, setTimerDone] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [minIntroDone, setMinIntroDone] = useState(false);
+  const [stagedProgress, setStagedProgress] = useState(12);
+  const [dismissed, setDismissed] = useState(false);
 
-  const visible = !timerDone || isBootstrapping;
+  // Hold at 90% while backend/database fetch is active; hit 100% only once everything finishes loading
+  const readyToFinish = minIntroDone && !isBootstrapping;
+  const progress = readyToFinish ? 100 : Math.min(stagedProgress, 90);
+  const visible = !dismissed;
 
   useEffect(() => {
-    const t1 = setTimeout(() => setProgress(45), 100);
-    const t2 = setTimeout(() => setProgress(88), 480);
-    const t3 = setTimeout(() => setProgress(100), 850);
-    const t4 = setTimeout(() => setTimerDone(true), 1200);
+    const t1 = setTimeout(() => setStagedProgress(42), 120);
+    const t2 = setTimeout(() => setStagedProgress(74), 420);
+    const t3 = setTimeout(() => setStagedProgress(90), 750);
+    const t4 = setTimeout(() => setMinIntroDone(true), 800);
 
     return () => {
       clearTimeout(t1);
@@ -23,6 +27,12 @@ export default function SplashPreloader() {
       clearTimeout(t4);
     };
   }, []);
+
+  useEffect(() => {
+    if (!readyToFinish) return undefined;
+    const hideTimer = setTimeout(() => setDismissed(true), 300);
+    return () => clearTimeout(hideTimer);
+  }, [readyToFinish]);
 
   // Lock page scrollbars completely while loading screen is visible
   useEffect(() => {
@@ -39,6 +49,13 @@ export default function SplashPreloader() {
     };
   }, [visible]);
 
+  const statusLabel =
+    progress >= 100
+      ? 'Ready'
+      : progress >= 90 && isBootstrapping
+        ? 'Syncing Live Inventory...'
+        : 'Preparing Sanctuary';
+
   return (
     <AnimatePresence>
       {visible && (
@@ -48,7 +65,7 @@ export default function SplashPreloader() {
           exit={{
             opacity: 0,
             scale: 1.04,
-            transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+            transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
           }}
           className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-slate-950 text-white"
         >
@@ -82,14 +99,16 @@ export default function SplashPreloader() {
             <div className="space-y-2">
               <div className="h-1 w-full rounded-full bg-white/15 overflow-hidden">
                 <motion.div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-white"
+                  className={`h-full rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-white ${
+                    progress === 90 && isBootstrapping ? 'animate-pulse' : ''
+                  }`}
                   initial={{ width: '0%' }}
                   animate={{ width: `${progress}%` }}
-                  transition={{ duration: 0.4, ease: 'easeOut' }}
+                  transition={{ duration: 0.35, ease: 'easeOut' }}
                 />
               </div>
               <div className="flex items-center justify-between text-[11px] font-mono-num text-slate-300/80">
-                <span>Preparing Sanctuary</span>
+                <span>{statusLabel}</span>
                 <span>{progress}%</span>
               </div>
             </div>
