@@ -109,8 +109,13 @@ export function AppProvider({ children }) {
       if (data.diagnostics) setDiagnostics(data.diagnostics);
       if (data.errorLogs) setErrorLogs(data.errorLogs);
       setIsDevUnlocked(true);
-    } catch {
+      return { ok: true };
+    } catch (err) {
       setIsDevUnlocked(false);
+      return {
+        ok: false,
+        error: err.response?.data?.error || 'Failed to load Developer Console after unlock.',
+      };
     }
   }, []);
 
@@ -261,7 +266,10 @@ export function AppProvider({ children }) {
   const unlockDevStepUp = async (password, totpCode) => {
     try {
       await apiClient.post('/dev/unlock', { password, totpCode });
-      await refreshDevConsole();
+      const loaded = await refreshDevConsole();
+      if (!loaded?.ok) {
+        return { ok: false, error: loaded?.error || 'Vault console load failed.' };
+      }
       notify('Developer Mode unlocked for 15 minutes');
       return { ok: true };
     } catch (err) {
@@ -272,7 +280,10 @@ export function AppProvider({ children }) {
   const demoUnlockDev = async () => {
     try {
       await apiClient.post('/dev/demo-unlock');
-      await refreshDevConsole();
+      const loaded = await refreshDevConsole();
+      if (!loaded?.ok) {
+        return { ok: false, error: loaded?.error || 'Vault console load failed.' };
+      }
       notify('Developer Vault unlocked (Demo Mode)');
       return { ok: true };
     } catch (err) {

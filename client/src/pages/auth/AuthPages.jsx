@@ -414,11 +414,20 @@ export function ForgotPasswordPage() {
   const { requestPasswordReset } = useApp();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const res = await requestPasswordReset(email);
-    if (res.ok) setSent(true);
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await requestPasswordReset(email);
+      if (res.ok) setSent(true);
+      else setError(res.error);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -428,6 +437,7 @@ export function ForgotPasswordPage() {
       title="Reset Password"
       subtitle="Receive a SHA-256 encrypted 15-minute reset link via email."
     >
+      {error && <div className="rounded-2xl bg-rose-50 text-rose-700 text-xs p-3">{error}</div>}
       {sent ? (
         <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800 space-y-2">
           <p className="font-semibold">Reset Link Dispatched</p>
@@ -445,8 +455,12 @@ export function ForgotPasswordPage() {
             placeholder="you@example.com"
             className="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 text-sm"
           />
-          <button type="submit" className="w-full py-3 rounded-full text-sm font-semibold brand-btn cursor-pointer">
-            Send Reset Link
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full py-3 rounded-full text-sm font-semibold brand-btn cursor-pointer disabled:opacity-60"
+          >
+            {submitting ? 'Sending Reset Link...' : 'Send Reset Link'}
           </button>
         </form>
       )}
@@ -462,18 +476,24 @@ export function ResetPasswordPage() {
   const navigate = useNavigate();
   const { resetPasswordWithToken } = useApp();
   const [newPassword, setNewPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const token = params.get('token') || '';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    const res = await resetPasswordWithToken(token, newPassword);
-    if (!res.ok) {
-      setError(res.error);
-      return;
+    setSubmitting(true);
+    try {
+      const res = await resetPasswordWithToken(token, newPassword);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      navigate('/login');
+    } finally {
+      setSubmitting(false);
     }
-    navigate('/login');
   };
 
   return (
@@ -494,8 +514,12 @@ export function ResetPasswordPage() {
           placeholder="New strong password (min 8 chars)"
           className="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 text-sm"
         />
-        <button type="submit" className="w-full py-3 rounded-full text-sm font-semibold brand-btn cursor-pointer">
-          Update Password
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full py-3 rounded-full text-sm font-semibold brand-btn cursor-pointer disabled:opacity-60"
+        >
+          {submitting ? 'Updating Password...' : 'Update Password'}
         </button>
       </form>
     </AuthSplitShell>

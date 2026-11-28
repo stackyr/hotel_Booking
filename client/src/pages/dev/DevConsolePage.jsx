@@ -81,6 +81,8 @@ export default function DevConsolePage() {
   const [stepPass, setStepPass] = useState('');
   const [totp, setTotp] = useState('');
   const [unlockErr, setUnlockErr] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
+  const [demoUnlocking, setDemoUnlocking] = useState(false);
   const [secretInputs, setSecretInputs] = useState({});
   const [draftOverrides, setDraftOverrides] = useState({});
   const [revealField, setRevealField] = useState({});
@@ -121,9 +123,15 @@ export default function DevConsolePage() {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (unlocking || demoUnlocking) return;
             setUnlockErr('');
-            const res = await unlockDevStepUp(stepPass, totp);
-            if (!res.ok) setUnlockErr(res.error);
+            setUnlocking(true);
+            try {
+              const res = await unlockDevStepUp(stepPass, totp.trim());
+              if (!res.ok) setUnlockErr(res.error);
+            } finally {
+              setUnlocking(false);
+            }
           }}
           className="glass-panel no-hover-card rounded-3xl p-8 max-w-md w-full space-y-6"
         >
@@ -162,10 +170,11 @@ export default function DevConsolePage() {
               <label className="block text-slate-700 font-semibold mb-1.5">6-Digit TOTP Authenticator Code</label>
               <input
                 type="text"
+                inputMode="numeric"
                 required
                 maxLength={6}
                 value={totp}
-                onChange={(e) => setTotp(e.target.value)}
+                onChange={(e) => setTotp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="000000"
                 className="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 text-slate-900 font-mono-num tracking-[0.35em] text-center text-base focus:outline-none focus:ring-2 focus:ring-blue-500/25"
               />
@@ -174,21 +183,43 @@ export default function DevConsolePage() {
 
           <button
             type="submit"
-            className="w-full py-3.5 rounded-full text-xs font-bold brand-btn flex items-center justify-center gap-2 cursor-pointer"
+            disabled={unlocking || demoUnlocking}
+            className="w-full py-3.5 rounded-full text-xs font-bold brand-btn flex items-center justify-center gap-2 cursor-pointer disabled:opacity-65 disabled:cursor-wait"
           >
-            <Unlock className="w-4 h-4" /> Unlock Command Center
+            {unlocking ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" /> Verifying 2FA &amp; Loading Vault...
+              </>
+            ) : (
+              <>
+                <Unlock className="w-4 h-4" /> Unlock Command Center
+              </>
+            )}
           </button>
 
           {featureFlags?.enableDemoRoleSwitcher && (
             <button
               type="button"
+              disabled={unlocking || demoUnlocking}
               onClick={async () => {
-                const res = await demoUnlockDev();
-                if (!res.ok) setUnlockErr(res.error);
+                setUnlockErr('');
+                setDemoUnlocking(true);
+                try {
+                  const res = await demoUnlockDev();
+                  if (!res.ok) setUnlockErr(res.error);
+                } finally {
+                  setDemoUnlocking(false);
+                }
               }}
-              className="w-full py-2.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 cursor-pointer transition"
+              className="w-full py-2.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-65"
             >
-              1-Click Demo Vault Unlock (Demo ON)
+              {demoUnlocking ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Unlocking Vault...
+                </>
+              ) : (
+                '1-Click Demo Vault Unlock (Demo ON)'
+              )}
             </button>
           )}
 
