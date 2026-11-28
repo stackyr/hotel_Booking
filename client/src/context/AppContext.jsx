@@ -617,12 +617,20 @@ export function AppProvider({ children }) {
   const cancelMyBooking = async (bookingRef) =>
     runPending(`booking:${bookingRef}`, async () => {
       try {
-        await apiClient.post(`/public/bookings/${bookingRef}/cancel`);
+        const res = await apiClient.post(`/public/bookings/${bookingRef}/cancel`);
+        const fee = Number(res.data?.booking?.cancellationFee ?? res.data?.cancellationOutcome?.fee ?? 0);
         await refreshGuestBookings();
         await refreshPublicData();
-        notify('Booking cancelled & room lock released', 'info');
+        notify(
+          fee > 0
+            ? `Booking cancelled. Fee charged: ₹${fee.toLocaleString('en-IN')}`
+            : 'Booking cancelled & room lock released',
+          'info'
+        );
+        return true;
       } catch (err) {
         notify(err.response?.data?.error || 'Failed to cancel booking', 'error');
+        return false;
       }
     });
 

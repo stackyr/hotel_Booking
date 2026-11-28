@@ -159,3 +159,99 @@ export function calculateStayPricingServer({
     lineItems,
   };
 }
+
+function shiftIsoDate(isoDate, deltaDays) {
+  const [y, m, d] = String(isoDate || '').split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const dt = new Date(Date.UTC(y, m - 1, d + Number(deltaDays || 0)));
+  return dt.toISOString().split('T')[0];
+}
+
+export function calculateCancellationOutcome({ booking, settings, featureFlags, nowDateIso } = {}) {
+  const ops = settings?.operations || {};
+  const flags = featureFlags || settings?.featureFlags || {};
+  const paidAmount = Number(booking?.paidAmount || 0);
+  const totalAmount = Number(booking?.totalAmount || 0);
+
+  if (!flags.enableCancellationCharges) {
+    return {
+      moduleEnabled: false,
+      inFreeWindow: true,
+      canCancel: true,
+      cutoffDate: booking?.checkIn || '',
+      fee: 0,
+      refundAmount: paidAmount,
+      balanceDue: 0,
+      reason: 'Free cancellation applies.',
+    };
+  }
+
+  const freeDays =
+    ops.freeCancellationDays !== undefined
+      ? Math.max(0, Number(ops.freeCancellationDays))
+      : Math.max(0, Math.floor(Number(ops.cancellationHours ?? 48) / 24));
+  const cutoffDate = shiftIsoDate(booking?.checkIn, -freeDays);
+  const todayIso = nowDateIso || new Date().toISOString().split('T')[0];
+  const inFreeWindow = Boolean(cutoffDate && todayIso <= cutoffDate);
+
+  if (inFreeWindow) {
+    return {
+      moduleEnabled: true,
+      inFreeWindow: true,
+      canCancel: true,
+      cutoffDate,
+      freeDays,
+      fee: 0,
+      refundAmount: paidAmount,
+      balanceDue: 0,
+      reason: `Free cancellation until ${cutoffDate}.`,
+    };
+  }
+
+  const allowAfterCutoff = ops.allowCancelAfterCutoff !== false;
+  if (!allowAfterCutoff) {
+    return {
+      moduleEnabled: true,
+      inFreeWindow: false,
+      canCancel: false,
+      cutoffDate,
+      freeDays,
+      fee: 0,
+      refundAmount: 0,
+      balanceDue: 0,
+      reason: `Free cancellation deadline (${cutoffDate}, ${freeDays} day${freeDays === 1 ? '' : 's'} before check-in) has passed.`,
+    };
+  }
+
+  let fee = 0;
+  if (ops.cancellationChargeEnabled !== false) {
+    const type = ops.cancellationChargeType || 'FLAT';
+    const val = Math.max(0, Number(ops.cancellationChargeValue ?? 1500));
+    if (type === 'PERCENT') {
+      fee = Math.round((totalAmount * Math.min(100, val)) / 100);
+    } else if (type === 'ONE_NIGHT') {
+      const roomLine = booking?.lineItems?.find((li) => li.type === 'ROOM');
+      const oneNight = roomLine?.unitPrice
+        ? Number(roomLine.unitPrice)
+        : Math.round(totalAmount / Math.max(1, Number(booking?.nights || 1)));
+      fee = Math.min(totalAmount, oneNight);
+    } else {
+      fee = Math.min(totalAmount, val);
+    }
+  }
+
+  const refundAmount = Math.max(0, paidAmount - fee);
+  const balanceDue = Math.max(0, fee - paidAmount);
+
+  return {
+    moduleEnabled: true,
+    inFreeWindow: false,
+    canCancel: true,
+    cutoffDate,
+    freeDays,
+    fee,
+    refundAmount,
+    balanceDue,
+    reason: fee > 0 ? `Cancellation charge of ${formatCurrency(fee, settings)} applies after ${cutoffDate}.` : 'Free cancellation.',
+  };
+}

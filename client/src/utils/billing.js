@@ -172,3 +172,120 @@ export function calculateStayPricing({
     lineItems,
   };
 }
+
+function shiftIsoDate(dateStr, deltaDays) {
+  const dt = new Date(`${dateStr}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return dateStr;
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return dt.toISOString().slice(0, 10);
+}
+
+/**
+ * Mirrors server-side `calculateCancellationOutcome` for client UI previews and badges.
+ */
+export function calculateCancellationOutcome({ booking, settings, featureFlags, nowDateIso }) {
+  const ops = settings?.operations || {};
+  const todayIso = nowDateIso || new Date().toISOString().slice(0, 10);
+  const checkIn = booking?.checkIn || todayIso;
+  const totalAmount = Math.max(0, Number(booking?.totalAmount ?? booking?.pricing?.grandTotal ?? 0));
+  const paidAmount = Math.max(0, Number(booking?.paidAmount ?? 0));
+  const freeDays = Math.max(0, Number(ops.freeCancellationDays ?? Math.round((ops.cancellationHours ?? 48) / 24)));
+  const cutoffDate = shiftIsoDate(checkIn, -freeDays);
+  const isWithinFreeWindow = todayIso <= cutoffDate;
+
+  if (featureFlags?.enableCancellationCharges === false) {
+    return {
+      featureEnabled: false,
+      canCancel: true,
+      isWithinFreeWindow: true,
+      freeCancellationDays: freeDays,
+      cutoffDate,
+      cancellationFee: 0,
+      refundAmount: paidAmount,
+      reason: 'Free cancellation (cancellation charges disabled)',
+    };
+  }
+
+  if (isWithinFreeWindow) {
+    return {
+      featureEnabled: true,
+      canCancel: true,
+      isWithinFreeWindow: true,
+      freeCancellationDays: freeDays,
+      cutoffDate,
+      cancellationFee: 0,
+      refundAmount: paidAmount,
+      reason: `Free cancellation until ${cutoffDate} (${freeDays} day${freeDays === 1 ? '' : 's'} before check-in)`,
+    };
+  }
+
+  const allowCancelAfterCutoff = ops.allowCancelAfterCutoff !== false;
+  if (!allowCancelAfterCutoff) {
+    return {
+      featureEnabled: true,
+      canCancel: false,
+      isWithinFreeWindow: false,
+      freeCancellationDays: freeDays,
+      cutoffDate,
+      cancellationFee: 0,
+      refundAmount: 0,
+      reason: `Free cancellation window ended on ${cutoffDate}. Online self-cancellation is closed after cutoff.`,
+    };
+  }
+
+  const chargeEnabled = ops.cancellationChargeEnabled !== false;
+  let cancellationFee = 0;
+
+  if (chargeEnabled) {
+    const chargeType = ops.cancellationChargeType || 'FLAT';
+    const chargeValue = Math.max(0, Number(ops.cancellationChargeValue ?? 0));
+    if (chargeType === 'PERCENT') {
+      cancellationFee = Math.round((totalAmount * Math.min(100, chargeValue)) / 100);
+    } else if (chargeType === 'ONE_NIGHT') {
+      const nights = Math.max(1, Number(booking?.pricing?.nights || getNightsCount(booking?.checkIn, booking?.checkOut) || 1));
+      cancellationFee = Math.round((booking?.pricing?.roomSubtotal || totalAmount) / nights);
+    } else {
+      cancellationFee = Math.round(chargeValue);
+    }
+    cancellationFee = Math.min(cancellationFee, totalAmount);
+  }
+
+  const refundAmount = Math.max(0, paidAmount - cancellationFee);
+  return {
+    featureEnabled: true,
+    canCancel: true,
+    isWithinFreeWindow: false,
+    freeCancellationDays: freeDays,
+    cutoffDate,
+    cancellationFee,
+    refundAmount,
+    reason: cancellationFee > 0
+      ? `Cancelled after ${cutoffDate} cutoff (${ops.cancellationChargeType || 'FLAT'} fee applied)`
+      : `Cancelled after ${cutoffDate} cutoff (₹0 fee)`,
+  };
+}
+
+export function describeCancellationPolicy(settings, featureFlags) {
+  if (featureFlags?.enableCancellationCharges === false) {
+    return 'Flexible free cancellation anytime';
+  }
+  const ops = settings?.operations || {};
+  const freeDays = Math.max(0, Number(ops.freeCancellationDays ?? Math.round((ops.cancellationHours ?? 48) / 24)));
+  const dayLabel = `up to ${freeDays} day${freeDays === 1 ? '' : 's'} before check-in`;
+
+  if (ops.allowCancelAfterCutoff === false) {
+    return `Free cancellation ${dayLabel}; non-cancellable afterwards`;
+  }
+  if (ops.cancellationChargeEnabled === false) {
+    return `Free cancellation ${dayLabel}`;
+  }
+  const type = ops.cancellationChargeType || 'FLAT';
+  const val = Math.max(0, Number(ops.cancellationChargeValue ?? 0));
+  if (type === 'PERCENT') {
+    return `Free cancellation ${dayLabel}; ${val}% fee afterwards`;
+  }
+  if (type === 'ONE_NIGHT') {
+    return `Free cancellation ${dayLabel}; 1 night charge afterwards`;
+  }
+  return `Free cancellation ${dayLabel}; ${formatMoney(val, settings)} fee afterwards`;
+}

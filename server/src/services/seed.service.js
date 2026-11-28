@@ -86,6 +86,11 @@ export async function ensureInitialDatabaseSeed() {
       checkInTime: '14:00',
       checkOutTime: '11:00',
       cancellationHours: 48,
+      freeCancellationDays: 2,
+      cancellationChargeEnabled: true,
+      cancellationChargeType: 'FLAT',
+      cancellationChargeValue: 1500,
+      allowCancelAfterCutoff: true,
     },
     seo: {
       metaTitle: 'Aurelia Grand Sanctuary | Luxury Coastal Hotel & Suites',
@@ -140,6 +145,7 @@ export async function ensureInitialDatabaseSeed() {
       enableMultiRoomAssignment: true,
       enableStaffRole: true,
       enableGalleryAndCmsPages: true,
+      enableCancellationCharges: true,
       enableDemoRoleSwitcher: !env.isProd,
     },
   });

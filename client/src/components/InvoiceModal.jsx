@@ -178,10 +178,26 @@ export function InvoicePaper({ booking, invoiceConfigOverride }) {
             <span>Amount Paid</span>
             <span className="font-mono-num font-semibold">{formatMoney(booking.paidAmount, settings)}</span>
           </div>
-          <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900">
-            <span>Balance Due</span>
-            <span className="font-mono-num">{formatMoney(balanceDue, settings)}</span>
-          </div>
+          {booking.status === 'CANCELLED' && (
+            <>
+              <div className="flex justify-between text-rose-600">
+                <span>Cancellation Fee</span>
+                <span className="font-mono-num font-semibold">
+                  {formatMoney(booking.cancellationFee || 0, settings)}
+                </span>
+              </div>
+              <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-emerald-700">
+                <span>Net Refund</span>
+                <span className="font-mono-num">{formatMoney(booking.refundAmount || 0, settings)}</span>
+              </div>
+            </>
+          )}
+          {booking.status !== 'CANCELLED' && (
+            <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900">
+              <span>Balance Due</span>
+              <span className="font-mono-num">{formatMoney(balanceDue, settings)}</span>
+            </div>
+          )}
         </div>
       </div>
 

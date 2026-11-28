@@ -1,14 +1,26 @@
 import { useState } from 'react';
-import { FileText, Plus, Trash2, Save, Receipt, Upload, Image as ImageIcon, Stamp, Loader2 } from 'lucide-react';
+import { FileText, Plus, Trash2, Save, Receipt, Upload, Image as ImageIcon, Stamp, Loader2, CalendarClock } from 'lucide-react';
 import { FeatureGate, useApp } from '../../context/AppContext';
-import { formatMoney } from '../../utils/billing';
+import { describeCancellationPolicy, formatMoney } from '../../utils/billing';
 import InvoiceModal, { InvoicePaper } from '../../components/InvoiceModal';
 import PendingOverlay from '../../components/PendingOverlay';
 
 export default function AdminBillingConfigPage() {
-  const { settings, addons, bookings, updateSettings, addAddon, deleteAddon, isActionPending, notify } = useApp();
+  const { settings, featureFlags, addons, bookings, updateSettings, addAddon, deleteAddon, isActionPending, notify } = useApp();
 
   const [inv, setInv] = useState(settings.invoiceConfig);
+  const [opsDraft, setOpsDraft] = useState({});
+  const ops = {
+    freeCancellationDays: 2,
+    cancellationChargeEnabled: true,
+    cancellationChargeType: 'FLAT',
+    cancellationChargeValue: 1500,
+    allowCancelAfterCutoff: true,
+    ...settings.operations,
+    ...opsDraft,
+  };
+  const setOps = (next) => setOpsDraft(next);
+
   const [newSlab, setNewSlab] = useState({ label: '', maxRate: 15000, percent: 18 });
   const [newAddon, setNewAddon] = useState({
     name: '',
@@ -23,6 +35,22 @@ export default function AdminBillingConfigPage() {
   const handleSaveInvoiceConfig = (e) => {
     e.preventDefault();
     updateSettings({ invoiceConfig: inv });
+  };
+
+  const handleSaveCancellationPolicy = async (e) => {
+    e.preventDefault();
+    const freeDays = Math.max(0, Math.round(Number(ops.freeCancellationDays || 0)));
+    const chargeValue = Math.max(0, Number(ops.cancellationChargeValue || 0));
+    await updateSettings({
+      operations: {
+        ...settings.operations,
+        ...ops,
+        freeCancellationDays: freeDays,
+        cancellationHours: freeDays * 24,
+        cancellationChargeValue: chargeValue,
+      },
+    });
+    setOpsDraft({});
   };
 
   const handleImageUpload = (fieldKey, label) => (e) => {
@@ -595,6 +623,138 @@ export default function AdminBillingConfigPage() {
             })}
           </div>
         </div>
+      </FeatureGate>
+
+      {/* 5. Cancellation Window & Late Charges */}
+      <FeatureGate
+        flag="enableCancellationCharges"
+        fallback={
+          <div className="bg-amber-50 border border-amber-200 rounded-3xl p-5 text-sm text-amber-800">
+            Cancellation Window &amp; Charges is currently disabled in Developer Console (`/dev-console`). Guests receive unlimited free cancellations until re-enabled.
+          </div>
+        }
+      >
+        <PendingOverlay pending={settingsBusy} label="Saving cancellation policy...">
+          <form onSubmit={handleSaveCancellationPolicy} className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                  <CalendarClock className="w-5 h-5 text-sky-600" />
+                  5. Cancellation Window &amp; Charges
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Configure how many days before check-in guests can cancel for free, and whether late cancellations incur a fee or are blocked.
+                </p>
+              </div>
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold self-start sm:self-center">
+                {describeCancellationPolicy({ ...settings, operations: ops }, featureFlags)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">
+                  Free Cancellation Window (Days before Check-in)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={90}
+                  value={ops.freeCancellationDays ?? 2}
+                  onChange={(e) => setOps({ ...ops, freeCancellationDays: Number(e.target.value) })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono-num"
+                />
+                <p className="text-[11px] text-slate-400 mt-1">0 = free only on check-in day or earlier</p>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">
+                  After Cutoff Behavior
+                </label>
+                <select
+                  value={ops.allowCancelAfterCutoff === false ? 'BLOCK' : 'ALLOW_WITH_FEE'}
+                  onChange={(e) => setOps({ ...ops, allowCancelAfterCutoff: e.target.value !== 'BLOCK' })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                >
+                  <option value="ALLOW_WITH_FEE">Allow cancellation (apply charges)</option>
+                  <option value="BLOCK">Block self-cancellation after cutoff</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">
+                  Late Cancellation Charge Mode
+                </label>
+                <select
+                  disabled={ops.allowCancelAfterCutoff === false || ops.cancellationChargeEnabled === false}
+                  value={ops.cancellationChargeType || 'FLAT'}
+                  onChange={(e) => setOps({ ...ops, cancellationChargeType: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-400"
+                >
+                  <option value="FLAT">Flat Fee ({settings.operations?.currencySymbol || '₹'})</option>
+                  <option value="PERCENT">Percentage of Total (%)</option>
+                  <option value="ONE_NIGHT">First Night Room Tariff</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">
+                  {ops.cancellationChargeType === 'PERCENT' ? 'Charge Percentage (%)' : `Charge Amount (${settings.operations?.currencySymbol || '₹'})`}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={ops.cancellationChargeType === 'PERCENT' ? 100 : 1000000}
+                  disabled={
+                    ops.allowCancelAfterCutoff === false ||
+                    ops.cancellationChargeEnabled === false ||
+                    ops.cancellationChargeType === 'ONE_NIGHT'
+                  }
+                  value={ops.cancellationChargeValue ?? 1500}
+                  onChange={(e) => setOps({ ...ops, cancellationChargeValue: Number(e.target.value) })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono-num disabled:bg-slate-50 disabled:text-slate-400"
+                />
+              </div>
+            </div>
+
+            {ops.allowCancelAfterCutoff !== false && (
+              <label className="inline-flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={ops.cancellationChargeEnabled !== false}
+                  onChange={(e) => setOps({ ...ops, cancellationChargeEnabled: e.target.checked })}
+                  className="rounded border-slate-300"
+                />
+                Deduct late cancellation fee after free window ends (uncheck for ₹0 charge)
+              </label>
+            )}
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <p className="text-xs text-slate-500">
+                Example on a {formatMoney(12000, settings)} 2-night booking: guests cancel free up to{' '}
+                <span className="font-semibold text-slate-700">{ops.freeCancellationDays ?? 0} day(s)</span> prior;
+                {ops.allowCancelAfterCutoff === false
+                  ? ' online cancellation locks afterwards.'
+                  : ops.cancellationChargeEnabled === false
+                    ? ' ₹0 fee afterwards.'
+                    : ops.cancellationChargeType === 'PERCENT'
+                      ? ` ${Math.min(100, Number(ops.cancellationChargeValue || 0))}% (${formatMoney(Math.round((12000 * Math.min(100, Number(ops.cancellationChargeValue || 0))) / 100), settings)}) fee applies afterwards.`
+                      : ops.cancellationChargeType === 'ONE_NIGHT'
+                        ? ` 1 night (${formatMoney(6000, settings)}) fee applies afterwards.`
+                        : ` ${formatMoney(Number(ops.cancellationChargeValue || 0), settings)} flat fee applies afterwards.`}
+              </p>
+
+              <button
+                type="submit"
+                disabled={settingsBusy}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold brand-btn cursor-pointer disabled:opacity-60 shrink-0"
+              >
+                {settingsBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                {settingsBusy ? 'Saving...' : 'Save Cancellation Policy'}
+              </button>
+            </div>
+          </form>
+        </PendingOverlay>
       </FeatureGate>
 
       {previewInvoiceModal && bookings[0] && (

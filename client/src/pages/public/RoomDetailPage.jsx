@@ -13,7 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { FeatureGate, useApp } from '../../context/AppContext';
-import { calculateStayPricing, formatMoney } from '../../utils/billing';
+import { calculateStayPricing, describeCancellationPolicy, formatMoney } from '../../utils/billing';
 import AnimatedImage from '../../components/AnimatedImage';
 import apiClient from '../../api/client';
 
@@ -289,9 +289,9 @@ export default function RoomDetailPage() {
               {avail.available ? 'Proceed to Checkout' : 'No Rooms Available'}
             </button>
 
-            <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              Instant confirmation &amp; GST invoice generated automatically
+            <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 text-center">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>Instant confirmation &bull; {describeCancellationPolicy(settings, featureFlags)}</span>
             </p>
           </div>
         </div>

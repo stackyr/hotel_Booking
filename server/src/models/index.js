@@ -97,6 +97,11 @@ const hotelSettingsSchema = new mongoose.Schema(
       checkInTime: { type: String, default: '14:00' },
       checkOutTime: { type: String, default: '11:00' },
       cancellationHours: { type: Number, default: 48 },
+      freeCancellationDays: { type: Number, default: 2, min: 0 },
+      cancellationChargeEnabled: { type: Boolean, default: true },
+      cancellationChargeType: { type: String, enum: ['FLAT', 'PERCENT', 'ONE_NIGHT'], default: 'FLAT' },
+      cancellationChargeValue: { type: Number, default: 1500, min: 0 },
+      allowCancelAfterCutoff: { type: Boolean, default: true },
     },
     seo: {
       metaTitle: String,
@@ -142,6 +147,7 @@ const hotelSettingsSchema = new mongoose.Schema(
       enableMultiRoomAssignment: { type: Boolean, default: true },
       enableStaffRole: { type: Boolean, default: true },
       enableGalleryAndCmsPages: { type: Boolean, default: true },
+      enableCancellationCharges: { type: Boolean, default: true },
       enableDemoRoleSwitcher: { type: Boolean, default: false },
     },
   },
@@ -255,6 +261,9 @@ const bookingSchema = new mongoose.Schema(
       },
     ],
     totalAmount: { type: Number, required: true, min: 0 },
+    cancellationFee: { type: Number, default: 0, min: 0 },
+    refundAmount: { type: Number, default: 0, min: 0 },
+    cancelledAt: { type: String, default: null },
   },
   { timestamps: true }
 );

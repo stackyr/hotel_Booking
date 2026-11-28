@@ -289,3 +289,155 @@ test('3. Concurrent double-booking prevention & Contact Inquiry cross-client con
   assert.equal(updatedInq.status, 'RESOLVED');
   assert.equal(updatedInq.adminNote, 'Sent honeymoon package brochure.');
 });
+
+test('4. Cancellation window cutoff, cancellation fees, block mode, and Dev Console toggle', async () => {
+  const isoDaysFromNow = (delta) =>
+    new Date(Date.now() + delta * 86400000).toISOString().split('T')[0];
+
+  const [guestLogin, adminLogin, devLogin, boot] = await Promise.all([
+    api('/api/v1/auth/login', {
+      method: 'POST',
+      body: { email: 'testguest@example.com', password: 'NewStrongPass@456' },
+    }),
+    api('/api/v1/auth/login', {
+      method: 'POST',
+      body: { email: 'owner@aureliagrand.com', password: 'Admin@2026!' },
+    }),
+    api('/api/v1/auth/login', {
+      method: 'POST',
+      body: { email: 'dev@aurelia-agency.io', password: 'Dev@Secure2026!' },
+    }),
+    api('/api/v1/public/bootstrap'),
+  ]);
+  assert.equal(guestLogin.status, 200);
+  assert.equal(adminLogin.status, 200);
+  assert.equal(devLogin.status, 200);
+
+  const devDoc = await User.findOne({ role: 'DEVELOPER' }).select('+totpSecretEncrypted');
+  const { secret } = decryptObject(devDoc.totpSecretEncrypted);
+  const unlock = await api('/api/v1/dev/unlock', {
+    method: 'POST',
+    cookie: devLogin.cookie,
+    body: { password: 'Dev@Secure2026!', totpCode: generateTotpCode(secret) },
+  });
+  assert.equal(unlock.status, 200);
+
+  const room = boot.data.rooms[0];
+  assert.ok(room);
+
+  // Ensure cancellation charges feature is ON and set 3-day free window + ₹1500 flat fee
+  await api('/api/v1/dev/features', {
+    method: 'PATCH',
+    cookie: unlock.cookie,
+    body: { enableCancellationCharges: true },
+  });
+  const setOps = await api('/api/v1/admin/settings', {
+    method: 'PUT',
+    cookie: adminLogin.cookie,
+    body: {
+      operations: {
+        ...boot.data.settings.operations,
+        freeCancellationDays: 3,
+        cancellationHours: 72,
+        cancellationChargeEnabled: true,
+        cancellationChargeType: 'FLAT',
+        cancellationChargeValue: 1500,
+        allowCancelAfterCutoff: true,
+      },
+    },
+  });
+  assert.equal(setOps.status, 200);
+
+  // A. Inside free window (10 days ahead) -> ₹0 fee, full refund
+  const freeBook = await api('/api/v1/public/bookings', {
+    method: 'POST',
+    cookie: guestLogin.cookie,
+    body: {
+      roomCategoryId: room.id,
+      checkIn: isoDaysFromNow(10),
+      checkOut: isoDaysFromNow(12),
+      adults: 2,
+      guestName: 'Test Guest',
+      guestEmail: 'testguest@example.com',
+      guestPhone: '9876543210',
+    },
+  });
+  assert.equal(freeBook.status, 201);
+  const cancelFree = await api(`/api/v1/public/bookings/${freeBook.data.booking.id}/cancel`, {
+    method: 'POST',
+    cookie: guestLogin.cookie,
+  });
+  assert.equal(cancelFree.status, 200);
+  assert.equal(cancelFree.data.booking.cancellationFee, 0);
+  assert.equal(cancelFree.data.booking.refundAmount, cancelFree.data.booking.paidAmount);
+
+  // B. Past cutoff (1 day ahead < 3 days window) -> ₹1500 fee charged
+  const lateBook = await api('/api/v1/public/bookings', {
+    method: 'POST',
+    cookie: guestLogin.cookie,
+    body: {
+      roomCategoryId: room.id,
+      checkIn: isoDaysFromNow(1),
+      checkOut: isoDaysFromNow(3),
+      adults: 2,
+      guestName: 'Test Guest',
+      guestEmail: 'testguest@example.com',
+      guestPhone: '9876543210',
+    },
+  });
+  assert.equal(lateBook.status, 201);
+  const cancelLate = await api(`/api/v1/public/bookings/${lateBook.data.booking.id}/cancel`, {
+    method: 'POST',
+    cookie: guestLogin.cookie,
+  });
+  assert.equal(cancelLate.status, 200);
+  assert.equal(cancelLate.data.booking.cancellationFee, 1500);
+  assert.equal(
+    cancelLate.data.booking.refundAmount,
+    Math.max(0, lateBook.data.booking.paidAmount - 1500)
+  );
+
+  // C. Admin blocks post-cutoff self-cancellation
+  await api('/api/v1/admin/settings', {
+    method: 'PUT',
+    cookie: adminLogin.cookie,
+    body: {
+      operations: {
+        ...setOps.data.settings.operations,
+        allowCancelAfterCutoff: false,
+      },
+    },
+  });
+  const blockedBook = await api('/api/v1/public/bookings', {
+    method: 'POST',
+    cookie: guestLogin.cookie,
+    body: {
+      roomCategoryId: room.id,
+      checkIn: isoDaysFromNow(2),
+      checkOut: isoDaysFromNow(4),
+      adults: 2,
+      guestName: 'Test Guest',
+      guestEmail: 'testguest@example.com',
+      guestPhone: '9876543210',
+    },
+  });
+  assert.equal(blockedBook.status, 201);
+  const blockedCancel = await api(`/api/v1/public/bookings/${blockedBook.data.booking.id}/cancel`, {
+    method: 'POST',
+    cookie: guestLogin.cookie,
+  });
+  assert.equal(blockedCancel.status, 400);
+
+  // D. Super-Admin disables enableCancellationCharges -> guest can cancel freely with ₹0 fee
+  await api('/api/v1/dev/features', {
+    method: 'PATCH',
+    cookie: unlock.cookie,
+    body: { enableCancellationCharges: false },
+  });
+  const toggleFreeCancel = await api(`/api/v1/public/bookings/${blockedBook.data.booking.id}/cancel`, {
+    method: 'POST',
+    cookie: guestLogin.cookie,
+  });
+  assert.equal(toggleFreeCancel.status, 200);
+  assert.equal(toggleFreeCancel.data.booking.cancellationFee, 0);
+});

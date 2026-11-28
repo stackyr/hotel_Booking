@@ -206,6 +206,11 @@ export default function AdminBookingsPage() {
                     <p className="text-[11px] text-slate-500">
                       Paid: {formatMoney(b.paidAmount, settings)} ({b.paymentStatus})
                     </p>
+                    {b.status === 'CANCELLED' && (
+                      <p className="text-[11px] font-medium text-rose-700 mt-0.5">
+                        Cancel Fee: {formatMoney(b.cancellationFee || 0, settings)} • Refund: {formatMoney(b.refundAmount || 0, settings)}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

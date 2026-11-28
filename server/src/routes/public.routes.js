@@ -19,7 +19,7 @@ import {
   validate,
   verifyAuth,
 } from '../middleware/security.js';
-import { calculateStayPricingServer } from '../services/billing.service.js';
+import { calculateCancellationOutcome, calculateStayPricingServer } from '../services/billing.service.js';
 import {
   acquireAtomicRoomLock,
   getCategoryAvailability,
@@ -83,6 +83,9 @@ function formatBookingDoc(b) {
     source: b.source,
     lineItems: b.lineItems || [],
     totalAmount: b.totalAmount,
+    cancellationFee: b.cancellationFee || 0,
+    refundAmount: b.refundAmount || 0,
+    cancelledAt: b.cancelledAt || null,
     createdAt: b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : '',
   };
 }
@@ -381,7 +384,10 @@ router.get('/my-bookings', verifyAuth, async (req, res, next) => {
 
 router.post('/bookings/:bookingRef/cancel', verifyAuth, async (req, res, next) => {
   try {
-    const booking = await Booking.findOne({ bookingRef: req.params.bookingRef });
+    const [booking, settings] = await Promise.all([
+      Booking.findOne({ bookingRef: req.params.bookingRef }),
+      HotelSettings.findById('default').lean(),
+    ]);
     if (!booking) {
       return res.status(404).json({ ok: false, error: 'Booking not found.' });
     }
@@ -392,11 +398,31 @@ router.post('/bookings/:bookingRef/cancel', verifyAuth, async (req, res, next) =
     ) {
       return res.status(403).json({ ok: false, error: '403 Forbidden: Cannot cancel another guest booking.' });
     }
+    if (booking.status === 'CANCELLED') {
+      return res.status(400).json({ ok: false, error: 'Booking is already cancelled.' });
+    }
+
+    const outcome = calculateCancellationOutcome({
+      booking,
+      settings,
+      featureFlags: settings?.featureFlags,
+    });
+    if (!outcome.canCancel && req.user.role === 'GUEST') {
+      return res.status(400).json({ ok: false, error: outcome.reason });
+    }
+
     booking.status = 'CANCELLED';
+    booking.cancellationFee = outcome.fee;
+    booking.refundAmount = outcome.refundAmount;
+    booking.cancelledAt = new Date().toISOString().split('T')[0];
     await booking.save();
     await releaseBookingLocks(booking.bookingRef);
-    await writeAudit({ req, action: 'BOOKING_CANCELLED', target: booking.bookingRef });
-    return res.json({ ok: true, booking: formatBookingDoc(booking) });
+    await writeAudit({
+      req,
+      action: 'BOOKING_CANCELLED',
+      target: `${booking.bookingRef} (Fee: ₹${outcome.fee}, Refund: ₹${outcome.refundAmount})`,
+    });
+    return res.json({ ok: true, booking: formatBookingDoc(booking), cancellationOutcome: outcome });
   } catch (err) {
     next(err);
   }

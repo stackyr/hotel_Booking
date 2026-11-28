@@ -13,7 +13,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { FeatureGate, useApp } from '../../context/AppContext';
-import { calculateStayPricing, formatMoney } from '../../utils/billing';
+import { calculateStayPricing, describeCancellationPolicy, formatMoney } from '../../utils/billing';
 import InvoiceModal from '../../components/InvoiceModal';
 
 const plusDays = (n) => {
@@ -493,9 +493,9 @@ export default function CheckoutPage() {
               <ArrowRight className="w-4 h-4" />
             </button>
 
-            <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              Server-verified pricing &amp; atomic double-booking lock
+            <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 text-center">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>{describeCancellationPolicy(settings, featureFlags)} &bull; Atomic room lock</span>
             </p>
           </div>
         </div>

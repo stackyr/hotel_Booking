@@ -252,6 +252,7 @@ router.patch('/features', async (req, res, next) => {
       'enableMultiRoomAssignment',
       'enableStaffRole',
       'enableGalleryAndCmsPages',
+      'enableCancellationCharges',
       'enableDemoRoleSwitcher',
     ];
 
