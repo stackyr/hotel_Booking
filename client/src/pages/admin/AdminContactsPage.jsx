@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import LiveRefreshControls from '../../components/LiveRefreshControls';
 
 export default function AdminContactsPage() {
   const { contactMessages = [], updateContactInquiry, deleteContactInquiry, notify } = useApp();
@@ -56,16 +57,19 @@ export default function AdminContactsPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <span className="accent-pill text-xs font-semibold px-3 py-1 rounded-full">
-          Live Guest Concierge Inbox
-        </span>
-        <h1 className="font-display text-3xl font-bold text-slate-900 mt-2">
-          Contact &amp; Inquiry Monitoring
-        </h1>
-        <p className="text-xs text-slate-600 mt-1">
-          Every inquiry submitted from the public Contact Us page appears here instantly for front-desk follow-up.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <span className="accent-pill text-xs font-semibold px-3 py-1 rounded-full">
+            Live Guest Concierge Inbox
+          </span>
+          <h1 className="font-display text-3xl font-bold text-slate-900 mt-2">
+            Contact &amp; Inquiry Monitoring
+          </h1>
+          <p className="text-xs text-slate-600 mt-1">
+            Every inquiry submitted from the public Contact Us page appears here instantly for front-desk follow-up.
+          </p>
+        </div>
+        <LiveRefreshControls intervalMs={15000} />
       </div>
 
       {/* KPI Summary */}

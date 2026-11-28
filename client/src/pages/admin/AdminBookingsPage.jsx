@@ -3,6 +3,7 @@ import { Plus, FileText, Search, Receipt, Trash2, CheckCircle2 } from 'lucide-re
 import { FeatureGate, useApp } from '../../context/AppContext';
 import { formatMoney } from '../../utils/billing';
 import InvoiceModal from '../../components/InvoiceModal';
+import LiveRefreshControls from '../../components/LiveRefreshControls';
 
 export default function AdminBookingsPage() {
   const {
@@ -97,13 +98,16 @@ export default function AdminBookingsPage() {
           <span className="accent-pill text-xs font-semibold px-3 py-1 rounded-full">Front Desk &amp; Folio</span>
           <h1 className="font-display text-3xl font-bold text-slate-900 mt-2">Bookings Management</h1>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowWalkIn(true)}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold brand-btn cursor-pointer"
-        >
-          <Plus className="w-4 h-4" /> New Walk-In Booking
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <LiveRefreshControls intervalMs={15000} />
+          <button
+            type="button"
+            onClick={() => setShowWalkIn(true)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold brand-btn cursor-pointer"
+          >
+            <Plus className="w-4 h-4" /> New Walk-In Booking
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
