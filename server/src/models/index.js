@@ -67,6 +67,7 @@ const hotelSettingsSchema = new mongoose.Schema(
     description: { type: String, default: '' },
     tags: [{ type: String }],
     heroImage: { type: String, default: '/images/hero-hotel.jpg' },
+    heroImages: [{ type: String }],
     galleryImages: [{ id: String, url: String, caption: String }],
     theme: {
       primaryColor: { type: String, default: '#1e3a8a' },

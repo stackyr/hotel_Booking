@@ -1,12 +1,38 @@
 import { useState } from 'react';
-import { Save, Plus, X, Star, ShieldBan, CheckCircle2, Loader2 } from 'lucide-react';
+import {
+  Save,
+  Plus,
+  X,
+  Star,
+  ShieldBan,
+  CheckCircle2,
+  Loader2,
+  Upload,
+  ImagePlus,
+  Trash2,
+  ArrowLeft,
+  ArrowRight,
+} from 'lucide-react';
 import { FeatureGate, useApp } from '../../context/AppContext';
 import PendingOverlay from '../../components/PendingOverlay';
+import AnimatedImage from '../../components/AnimatedImage';
 
 export function AdminBrandingPage() {
-  const { settings, updateSettings, isActionPending } = useApp();
-  const [form, setForm] = useState(settings);
+  const { settings, updateSettings, isActionPending, notify } = useApp();
+  const [form, setForm] = useState(() => {
+    const initialHeroSlides =
+      Array.isArray(settings.heroImages) && settings.heroImages.length > 0
+        ? settings.heroImages
+        : Array.from(
+            new Set([settings.heroImage, ...(settings.galleryImages || []).map((g) => g.url)].filter(Boolean))
+          );
+    return {
+      ...settings,
+      heroImages: initialHeroSlides,
+    };
+  });
   const [newTag, setNewTag] = useState('');
+  const [newHeroUrl, setNewHeroUrl] = useState('');
 
   const addTag = () => {
     if (!newTag.trim()) return;
@@ -16,6 +42,62 @@ export function AdminBrandingPage() {
 
   const removeTag = (tag) => {
     setForm((prev) => ({ ...prev, tags: prev.tags.filter((t) => t !== tag) }));
+  };
+
+  const updateHeroSlides = (updater) => {
+    setForm((prev) => {
+      const nextSlides = updater(prev.heroImages || []);
+      return {
+        ...prev,
+        heroImages: nextSlides,
+        heroImage: nextSlides[0] || prev.heroImage,
+      };
+    });
+  };
+
+  const handleHeroFileUpload = (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach((file) => {
+      if (!file.type.startsWith('image/')) {
+        notify('Only image files are allowed', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          updateHeroSlides((list) => [...list, reader.result]);
+          notify(`Added "${file.name}" to Hero slideshow`);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  };
+
+  const handleAddHeroUrl = () => {
+    const url = newHeroUrl.trim();
+    if (!url) return;
+    updateHeroSlides((list) => [...list, url]);
+    setNewHeroUrl('');
+    notify('Hero background image added');
+  };
+
+  const moveHeroSlide = (index, dir) => {
+    updateHeroSlides((list) => {
+      const target = index + dir;
+      if (target < 0 || target >= list.length) return list;
+      const copy = [...list];
+      [copy[index], copy[target]] = [copy[target], copy[index]];
+      return copy;
+    });
+  };
+
+  const removeHeroSlide = (index) => {
+    if ((form.heroImages || []).length <= 1) {
+      notify('At least 1 Hero background image must remain', 'error');
+      return;
+    }
+    updateHeroSlides((list) => list.filter((_, i) => i !== index));
   };
 
   const handleSave = (e) => {
@@ -109,9 +191,99 @@ export function AdminBrandingPage() {
         </div>
       </div>
 
+      {/* Hero Background Slideshow Manager */}
+      <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-bold text-slate-900">
+              2. Hero Background Slideshow (Zoom &amp; Auto-Switch)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Images cycle smoothly on the homepage with a gentle zoom-in effect. Slide #1 also sets the primary cover.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">
+            <Upload className="w-3.5 h-3.5" />
+            Upload Hero Photo(s)
+            <input type="file" accept="image/*" multiple onChange={handleHeroFileUpload} className="hidden" />
+          </label>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <ImagePlus className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <input
+              type="text"
+              value={newHeroUrl}
+              onChange={(e) => setNewHeroUrl(e.target.value)}
+              placeholder="Paste image URL (https://... or /images/hero-hotel.jpg)"
+              className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={handleAddHeroUrl}
+            className="px-5 py-2.5 rounded-2xl text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 cursor-pointer"
+          >
+            Add Slide URL
+          </button>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {(form.heroImages || []).map((imgUrl, idx) => (
+            <div key={`${imgUrl.slice(0, 40)}-${idx}`} className="minimal-tile rounded-2xl overflow-hidden bg-white/85 flex flex-col">
+              <div className="relative h-36">
+                <AnimatedImage
+                  src={imgUrl}
+                  alt={`Hero slide ${idx + 1}`}
+                  wrapperClassName="w-full h-full"
+                  className="w-full h-full object-cover"
+                />
+                <span
+                  className={`absolute top-2.5 left-2.5 z-20 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow ${
+                    idx === 0 ? 'bg-amber-400 text-slate-950' : 'bg-slate-900/80 text-white'
+                  }`}
+                >
+                  {idx === 0 ? 'Primary Cover' : `Slide #${idx + 1}`}
+                </span>
+              </div>
+              <div className="p-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => moveHeroSlide(idx, -1)}
+                    className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
+                    title="Move Earlier"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === (form.heroImages?.length || 1) - 1}
+                    onClick={() => moveHeroSlide(idx, 1)}
+                    className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
+                    title="Move Later"
+                  >
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeHeroSlide(idx)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Remove
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Live Theme Colors & Currency */}
       <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-5 text-xs">
-        <h2 className="font-display text-xl font-bold text-slate-900">2. Theme Palette &amp; Currency</h2>
+        <h2 className="font-display text-xl font-bold text-slate-900">3. Theme Palette &amp; Currency</h2>
         <div className="grid sm:grid-cols-4 gap-4">
           {[
             { key: 'primaryColor', label: 'Primary Brand Color' },
@@ -172,7 +344,7 @@ export function AdminBrandingPage() {
 
       {/* Contact, Socials & SEO */}
       <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-5 text-xs">
-        <h2 className="font-display text-xl font-bold text-slate-900">3. Contact, Social Media &amp; SEO</h2>
+        <h2 className="font-display text-xl font-bold text-slate-900">4. Contact, Social Media &amp; SEO</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className="block font-semibold text-slate-700 mb-1">Phone</label>

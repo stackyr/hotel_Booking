@@ -46,6 +46,12 @@ export async function ensureInitialDatabaseSeed() {
       'An architectural beachfront sanctuary overlooking emerald waters, blending artisanal hospitality, private plunge-pool villas, and effortless modern luxury.',
     tags: ['Boutique Luxury', 'Infinity Pool', 'Sea View', 'Couple Friendly', '24/7 Concierge'],
     heroImage: '/images/hero-hotel.jpg',
+    heroImages: [
+      '/images/hero-hotel.jpg',
+      '/images/ocean-villa.jpg',
+      '/images/royal-suite.jpg',
+      '/images/deluxe-marble.jpg',
+    ],
     galleryImages: [
       { id: 'g1', url: '/images/hero-hotel.jpg', caption: 'Twilight Infinity Pool & Courtyard' },
       { id: 'g2', url: '/images/royal-suite.jpg', caption: 'Royal Skyline Suite' },

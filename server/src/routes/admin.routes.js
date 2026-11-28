@@ -112,6 +112,7 @@ router.put('/settings', requireRole('ADMIN', 'DEVELOPER'), async (req, res, next
       'description',
       'tags',
       'heroImage',
+      'heroImages',
       'galleryImages',
       'theme',
       'contact',

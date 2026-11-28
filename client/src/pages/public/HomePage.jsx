@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Calendar,
   Users,
@@ -33,6 +33,25 @@ export default function HomePage() {
   const [checkOut, setCheckOut] = useState(todayPlus(4));
   const [adults, setAdults] = useState(2);
   const [promo, setPromo] = useState('');
+  const [heroIdx, setHeroIdx] = useState(0);
+
+  const heroSlides = useMemo(() => {
+    const custom = Array.isArray(settings.heroImages) ? settings.heroImages.filter(Boolean) : [];
+    if (custom.length > 0) return custom;
+    const fallback = [settings.heroImage, ...(settings.galleryImages || []).map((g) => g.url)].filter(Boolean);
+    return Array.from(new Set(fallback));
+  }, [settings.heroImages, settings.heroImage, settings.galleryImages]);
+
+  const activeSlideIndex = heroSlides.length > 0 ? heroIdx % heroSlides.length : 0;
+  const currentHeroSrc = heroSlides[activeSlideIndex] || settings.heroImage || '/images/hero-hotel.jpg';
+
+  useEffect(() => {
+    if (heroSlides.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setHeroIdx((prev) => (prev + 1) % heroSlides.length);
+    }, 6200);
+    return () => clearInterval(timer);
+  }, [heroSlides.length]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -53,14 +72,40 @@ export default function HomePage() {
       <section className="px-3 sm:px-6 pt-3 sm:pt-4">
         <div
           style={{ contain: 'layout paint' }}
-          className="max-w-7xl mx-auto relative rounded-[1.75rem] sm:rounded-[2.25rem] overflow-hidden shadow-2xl min-h-[540px] sm:min-h-[640px] flex items-end isolate"
+          className="max-w-7xl mx-auto relative rounded-[1.75rem] sm:rounded-[2.25rem] overflow-hidden shadow-2xl min-h-[540px] sm:min-h-[640px] flex items-end isolate bg-slate-950"
         >
-          {/* GPU-Accelerated Ambient Hero Background */}
-          <img
-            src={settings.heroImage}
-            alt={settings.hotelName}
-            className="absolute inset-0 w-full h-full object-cover hero-kenburns"
-          />
+          {/* GPU-Accelerated Smooth Zoom-In Crossfade Slideshow */}
+          <AnimatePresence mode="sync" initial={false}>
+            <motion.img
+              key={`${activeSlideIndex}-${currentHeroSrc}`}
+              src={currentHeroSrc}
+              alt={settings.hotelName}
+              initial={{ opacity: 0, scale: 1 }}
+              animate={{ opacity: 1, scale: 1.07 }}
+              exit={{ opacity: 0, scale: 1.09 }}
+              transition={{
+                opacity: { duration: 1.25, ease: [0.22, 1, 0.36, 1] },
+                scale: { duration: 7.4, ease: 'linear' },
+              }}
+              className="absolute inset-0 w-full h-full object-cover will-change-transform"
+            />
+          </AnimatePresence>
+
+          {heroSlides.length > 1 && (
+            <div className="hidden sm:flex items-center gap-1.5 absolute top-6 right-7 z-20 px-3 py-1.5 rounded-full bg-slate-950/45 border border-white/15 backdrop-blur-sm">
+              {heroSlides.map((slideUrl, idx) => (
+                <button
+                  key={`${slideUrl}-${idx}`}
+                  type="button"
+                  aria-label={`Hero slide ${idx + 1}`}
+                  onClick={() => setHeroIdx(idx)}
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                    idx === activeSlideIndex ? 'w-6 bg-amber-300' : 'w-1.5 bg-white/45 hover:bg-white/75'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
 
           {/* Multi-layer directional dark scrim for crisp text legibility */}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-slate-950/20" />
