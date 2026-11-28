@@ -333,34 +333,34 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="mt-16 sm:mt-20 border-t border-slate-200/80 bg-white/90">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid sm:grid-cols-2 md:grid-cols-4 gap-8">
+      <footer className="mt-12 sm:mt-20 border-t border-slate-200/80 bg-white/90">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="sm:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
               <div
-                className="w-9 h-9 rounded-full flex items-center justify-center text-white"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-white shrink-0"
                 style={{ background: 'var(--brand-primary)' }}
               >
                 <Building2 className="w-4 h-4" />
               </div>
-              <span className="font-display font-bold text-xl text-slate-900">{settings.hotelName}</span>
+              <span className="font-display font-bold text-lg sm:text-xl text-slate-900">{settings.hotelName}</span>
             </div>
-            <p className="text-sm text-slate-600 max-w-md leading-relaxed">{settings.description}</p>
+            <p className="text-xs sm:text-sm text-slate-600 max-w-md leading-relaxed">{settings.description}</p>
             <div className="flex flex-wrap gap-2">
               {settings.tags?.map((tag) => (
-                <span key={tag} className="accent-pill text-xs font-medium px-3 py-1 rounded-full">
+                <span key={tag} className="accent-pill text-[11px] sm:text-xs font-medium px-3 py-1 rounded-full">
                   {tag}
                 </span>
               ))}
             </div>
           </div>
 
-          <div className="space-y-3 text-sm">
+          <div className="space-y-3 text-xs sm:text-sm">
             <h4 className="font-semibold text-slate-900">Contact &amp; Concierge</h4>
             <p className="flex items-center gap-2 text-slate-600">
               <Phone className="w-4 h-4 shrink-0 text-slate-400" /> {settings.contact.phone}
             </p>
-            <p className="flex items-center gap-2 text-slate-600">
+            <p className="flex items-center gap-2 text-slate-600 break-all sm:break-normal">
               <Mail className="w-4 h-4 shrink-0 text-slate-400" /> {settings.contact.email}
             </p>
             <p className="flex items-start gap-2 text-slate-600">

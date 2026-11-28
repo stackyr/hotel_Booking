@@ -122,7 +122,7 @@ export default function AdminRoomsPricingPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-end gap-2.5 sm:gap-3">
                   <div>
                     <label className="block text-[10px] font-semibold text-slate-400 uppercase">Base Rate</label>
                     <input
@@ -130,7 +130,7 @@ export default function AdminRoomsPricingPage() {
                       disabled={roomBusy}
                       value={room.basePrice}
                       onChange={(e) => updateRoom(room.id, { basePrice: Number(e.target.value) })}
-                      className="w-28 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono-num font-bold"
+                      className="w-28 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono-num font-bold"
                     />
                   </div>
                   {featureFlags.enableDynamicPricing && (
@@ -141,21 +141,21 @@ export default function AdminRoomsPricingPage() {
                         disabled={roomBusy}
                         value={room.weekendSurgePercent}
                         onChange={(e) => updateRoom(room.id, { weekendSurgePercent: Number(e.target.value) })}
-                        className="w-20 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono-num font-bold"
+                        className="w-20 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono-num font-bold"
                       />
                     </div>
                   )}
                   <Link
                     to={`/admin/rooms/${room.id}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 mt-3"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800"
                   >
-                    <Edit3 className="w-3.5 h-3.5" /> Edit Images &amp; Details
+                    <Edit3 className="w-3.5 h-3.5" /> Edit Details
                   </Link>
                   <button
                     type="button"
                     disabled={roomBusy}
                     onClick={() => updateRoom(room.id, { isActive: !room.isActive })}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-1.5 cursor-pointer mt-3 disabled:opacity-60"
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                   >
                     {roomBusy && <Loader2 className="w-3 h-3 animate-spin" />}
                     {roomBusy ? 'Updating...' : room.isActive ? 'Hide Suite' : 'Activate'}
@@ -213,7 +213,7 @@ export default function AdminRoomsPricingPage() {
             <h2 className="font-display text-xl font-bold text-slate-900">Coupons &amp; Promo Codes</h2>
           </div>
 
-          <form onSubmit={handleAddCoupon} className="grid sm:grid-cols-5 gap-3">
+          <form onSubmit={handleAddCoupon} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <input
               required
               value={newCoupon.code}

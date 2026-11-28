@@ -80,7 +80,7 @@ export default function RoomDetailPage() {
         {/* Left Gallery & Specs */}
         <div className="lg:col-span-7 space-y-6">
           <div className="glass-panel rounded-3xl overflow-hidden">
-            <div className="relative h-72 sm:h-[420px]">
+            <div className="relative h-60 sm:h-80 lg:h-[420px]">
               <AnimatedImage
                 key={room.images?.[activeImage] || room.images?.[0]}
                 src={room.images?.[activeImage] || room.images?.[0]}
@@ -179,7 +179,7 @@ export default function RoomDetailPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="flex items-center gap-1 text-[11px] font-semibold uppercase text-slate-500 mb-1">
                   <Calendar className="w-3 h-3" /> Check-in

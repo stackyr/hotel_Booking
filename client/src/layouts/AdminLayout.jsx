@@ -79,19 +79,25 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
-      {/* Mobile Header */}
-      <div className="lg:hidden glass-panel px-4 py-3 flex items-center justify-between sticky top-0 z-40">
-        <div className="flex items-center gap-2">
+      {/* Mobile & Tablet Header */}
+      <div className="lg:hidden glass-panel px-4 py-3 flex items-center justify-between gap-2 sticky top-0 z-40">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
-            className="p-2 rounded-xl bg-white/80 text-slate-800"
+            className="relative p-2 rounded-xl bg-white/80 text-slate-800 cursor-pointer shrink-0"
+            aria-label="Toggle Admin Navigation"
           >
             {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {unreadContactCount > 0 && !sidebarOpen && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
+                {unreadContactCount}
+              </span>
+            )}
           </button>
-          <span className="font-display font-bold text-base text-slate-900">{settings.shortName} Admin</span>
+          <span className="font-display font-bold text-base text-slate-900 truncate">{settings.shortName} Admin</span>
         </div>
-        <Link to="/" className="text-xs font-semibold text-blue-800">
+        <Link to="/" className="text-xs font-semibold text-blue-800 shrink-0 px-3 py-1.5 rounded-full bg-blue-50">
           View Site
         </Link>
       </div>
@@ -99,7 +105,7 @@ export default function AdminLayout() {
       {/* Sidebar */}
       <aside
         className={`${
-          sidebarOpen ? 'fixed inset-0 z-30 bg-white/95 backdrop-blur-xl p-5 pt-20' : 'hidden'
+          sidebarOpen ? 'fixed inset-0 z-30 bg-white/95 backdrop-blur-xl p-4 pt-20 overflow-y-auto' : 'hidden'
         } lg:block lg:w-72 lg:shrink-0 lg:p-5`}
       >
         <div className="glass-panel rounded-3xl p-5 h-full flex flex-col justify-between space-y-6 lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)] overflow-y-auto">
@@ -172,7 +178,7 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      <main className="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
         <Outlet />
       </main>
     </div>

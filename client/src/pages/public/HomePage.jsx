@@ -72,7 +72,7 @@ export default function HomePage() {
       <section className="px-3 sm:px-6 pt-3 sm:pt-4">
         <div
           style={{ contain: 'layout paint' }}
-          className="max-w-7xl mx-auto relative rounded-[1.75rem] sm:rounded-[2.25rem] overflow-hidden shadow-2xl min-h-[540px] sm:min-h-[640px] flex items-end isolate bg-slate-950"
+          className="max-w-7xl mx-auto relative rounded-[1.5rem] sm:rounded-[2.25rem] overflow-hidden shadow-2xl min-h-[480px] sm:min-h-[580px] lg:min-h-[640px] flex items-end isolate bg-slate-950"
         >
           {/* GPU-Accelerated Smooth Zoom-In Crossfade Slideshow */}
           <AnimatePresence mode="sync" initial={false}>
@@ -149,7 +149,7 @@ export default function HomePage() {
               </p>
             </motion.div>
 
-            {/* Floating Glass Availability Search Bar — Clean Mobile & Desktop Grid */}
+            {/* Floating Glass Availability Search Bar — Clean Mobile, Tablet & Desktop Grid */}
             <motion.form
               onSubmit={handleSearch}
               initial={{ opacity: 0, y: 26 }}
@@ -157,7 +157,7 @@ export default function HomePage() {
               transition={{ duration: 0.65, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
               className="glass-panel glass-blur no-hover-card rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
             >
-              <div className="grid grid-cols-2 sm:contents gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:contents gap-2.5">
                 <div>
                   <label className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-semibold text-slate-600 mb-1.5">
                     <Calendar className="w-3.5 h-3.5" /> Check-In
@@ -224,7 +224,7 @@ export default function HomePage() {
 
               <button
                 type="submit"
-                className="w-full min-h-[46px] py-3 px-5 rounded-2xl text-sm font-semibold brand-btn flex items-center justify-center gap-2 cursor-pointer"
+                className="sm:col-span-2 lg:col-span-1 w-full min-h-[46px] py-3 px-5 rounded-2xl text-sm font-semibold brand-btn flex items-center justify-center gap-2 cursor-pointer"
               >
                 Check Availability
                 <ArrowRight className="w-4 h-4" />

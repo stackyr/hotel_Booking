@@ -538,7 +538,7 @@ export default function DevConsolePage() {
           {tab === 'diagnostics' && (
             <div className="space-y-8">
               {/* Telemetry Cards */}
-              <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
                 {[
                   {
                     label: 'MongoDB Latency',
@@ -1030,8 +1030,8 @@ export default function DevConsolePage() {
                       className="w-full px-3 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-900"
                     />
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="col-span-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="sm:col-span-2">
                       <label className="block text-slate-600 font-semibold mb-1">SMTP Host</label>
                       <input
                         value={getVal('email', 'smtpHost', '')}
@@ -1399,7 +1399,7 @@ export default function DevConsolePage() {
                       : `Maintenance Mode: ${devProviders.system?.maintenanceMode ? 'ON' : 'OFF'}`}
                   </button>
                 </div>
-                <div className="grid sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-slate-600 font-semibold mb-1">Client ID</label>
                     <input

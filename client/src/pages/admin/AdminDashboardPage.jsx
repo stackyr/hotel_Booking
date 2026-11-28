@@ -70,7 +70,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* KPI Grid */}
-      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {kpis.map((kpi) => (
           <div key={kpi.label} className="glass-panel card-lift rounded-3xl p-5 space-y-3">
             <div className="flex items-center justify-between">
@@ -90,14 +90,14 @@ export default function AdminDashboardPage() {
 
       {/* Charts */}
       <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 glass-panel rounded-3xl p-6 space-y-4">
+        <div className="lg:col-span-8 min-w-0 glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display text-xl font-bold text-slate-900">Revenue Trend (6 Months)</h2>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">Revenue Trend (6 Months)</h2>
               <p className="text-xs text-slate-500">Monthly booking revenue across direct &amp; walk-in stays</p>
             </div>
           </div>
-          <div className="h-72 w-full">
+          <div className="h-56 sm:h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={REVENUE_CHART_DATA}>
                 <defs>
@@ -116,12 +116,12 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-4 glass-panel rounded-3xl p-6 space-y-4">
+        <div className="lg:col-span-4 min-w-0 glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
           <div>
-            <h2 className="font-display text-xl font-bold text-slate-900">Suite Demand</h2>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">Suite Demand</h2>
             <p className="text-xs text-slate-500">Active reservations by category</p>
           </div>
-          <div className="h-72 w-full">
+          <div className="h-56 sm:h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={roomPopularity}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />

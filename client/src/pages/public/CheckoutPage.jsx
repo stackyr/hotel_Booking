@@ -210,7 +210,7 @@ export default function CheckoutPage() {
           {/* Dates & Meal Plan */}
           <div className="glass-panel rounded-3xl p-6 space-y-5">
             <h2 className="font-display text-xl font-bold text-slate-900">1. Stay Preferences</h2>
-            <div className="grid sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">Check-In</label>
                 <input
@@ -443,7 +443,7 @@ export default function CheckoutPage() {
 
             <FeatureGate flag="enableCouponsAndPromos">
               <div className="flex gap-2">
-                <div className="relative flex-1">
+                <div className="relative flex-1 min-w-0">
                   <Tag className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
                   <input
                     type="text"

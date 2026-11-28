@@ -383,14 +383,14 @@ export default function AdminBillingConfigPage() {
               {inv.taxSlabs?.map((slab) => (
                 <div
                   key={slab.id}
-                  className="p-3 rounded-2xl bg-white/85 border border-slate-200 grid sm:grid-cols-12 gap-2 items-center"
+                  className="p-3 rounded-2xl bg-white/85 border border-slate-200 grid md:grid-cols-12 gap-2 items-center"
                 >
                   <input
                     value={slab.label}
                     onChange={(e) => updateSlab(slab.id, { label: e.target.value })}
-                    className="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-200 font-semibold"
+                    className="md:col-span-5 px-3 py-2 rounded-xl border border-slate-200 font-semibold"
                   />
-                  <div className="sm:col-span-4 flex items-center gap-2">
+                  <div className="md:col-span-4 flex items-center gap-2">
                     <span className="text-slate-500 shrink-0">Max Rate &lt;=</span>
                     <input
                       type="number"
@@ -399,7 +399,7 @@ export default function AdminBillingConfigPage() {
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono-num"
                     />
                   </div>
-                  <div className="sm:col-span-2 flex items-center gap-1">
+                  <div className="md:col-span-2 flex items-center gap-1">
                     <input
                       type="number"
                       min={0}
@@ -413,7 +413,7 @@ export default function AdminBillingConfigPage() {
                   <button
                     type="button"
                     onClick={() => removeTaxSlab(slab.id)}
-                    className="sm:col-span-1 p-2 rounded-xl text-rose-500 hover:bg-rose-50 flex justify-center cursor-pointer"
+                    className="md:col-span-1 p-2 rounded-xl text-rose-500 hover:bg-rose-50 flex justify-center cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -421,31 +421,31 @@ export default function AdminBillingConfigPage() {
               ))}
             </div>
 
-            <div className="grid sm:grid-cols-12 gap-2 pt-2">
+            <div className="grid md:grid-cols-12 gap-2 pt-2">
               <input
                 value={newSlab.label}
                 onChange={(e) => setNewSlab({ ...newSlab, label: e.target.value })}
                 placeholder="New slab label (e.g. Budget Tier)"
-                className="sm:col-span-5 px-3 py-2 rounded-xl bg-white border border-slate-200"
+                className="md:col-span-5 px-3 py-2 rounded-xl bg-white border border-slate-200"
               />
               <input
                 type="number"
                 value={newSlab.maxRate}
                 onChange={(e) => setNewSlab({ ...newSlab, maxRate: e.target.value })}
                 placeholder="Max tariff"
-                className="sm:col-span-3 px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono-num"
+                className="md:col-span-3 px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono-num"
               />
               <input
                 type="number"
                 value={newSlab.percent}
                 onChange={(e) => setNewSlab({ ...newSlab, percent: e.target.value })}
                 placeholder="Tax %"
-                className="sm:col-span-2 px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono-num"
+                className="md:col-span-2 px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono-num"
               />
               <button
                 type="button"
                 onClick={addTaxSlab}
-                className="sm:col-span-2 py-2 rounded-xl bg-slate-900 text-white font-semibold cursor-pointer"
+                className="md:col-span-2 py-2 rounded-xl bg-slate-900 text-white font-semibold cursor-pointer"
               >
                 + Add Slab
               </button>
@@ -501,8 +501,8 @@ export default function AdminBillingConfigPage() {
             </div>
           </div>
 
-          <form onSubmit={handleCreateAddon} className="grid sm:grid-cols-12 gap-3 items-end text-xs">
-            <div className="sm:col-span-3">
+          <form onSubmit={handleCreateAddon} className="grid md:grid-cols-12 gap-3 items-end text-xs">
+            <div className="md:col-span-3">
               <label className="block font-semibold text-slate-600 mb-1">Item Name</label>
               <input
                 required
@@ -512,7 +512,7 @@ export default function AdminBillingConfigPage() {
                 className="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200"
               />
             </div>
-            <div className="sm:col-span-3">
+            <div className="md:col-span-3">
               <label className="block font-semibold text-slate-600 mb-1">Description</label>
               <input
                 value={newAddon.description}
@@ -521,7 +521,7 @@ export default function AdminBillingConfigPage() {
                 className="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200"
               />
             </div>
-            <div className="sm:col-span-2">
+            <div className="md:col-span-2">
               <label className="block font-semibold text-slate-600 mb-1">Price</label>
               <input
                 type="number"
@@ -531,7 +531,7 @@ export default function AdminBillingConfigPage() {
                 className="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 font-mono-num"
               />
             </div>
-            <div className="sm:col-span-2">
+            <div className="md:col-span-2">
               <label className="block font-semibold text-slate-600 mb-1">Charge Unit</label>
               <select
                 value={newAddon.unit}
@@ -542,7 +542,7 @@ export default function AdminBillingConfigPage() {
                 <option value="per_night">Per Night</option>
               </select>
             </div>
-            <div className="sm:col-span-2">
+            <div className="md:col-span-2">
               <button
                 type="submit"
                 disabled={isActionPending('addon:create')}
@@ -552,7 +552,7 @@ export default function AdminBillingConfigPage() {
                 {isActionPending('addon:create') ? 'Adding...' : 'Add Item'}
               </button>
             </div>
-            <label className="sm:col-span-12 flex items-center gap-2 text-slate-600 cursor-pointer">
+            <label className="md:col-span-12 flex items-center gap-2 text-slate-600 cursor-pointer">
               <input
                 type="checkbox"
                 checked={newAddon.showAtCheckout}

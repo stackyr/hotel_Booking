@@ -13,7 +13,7 @@ export function InvoicePaper({ booking, invoiceConfigOverride }) {
   const watermarkOpacity = Math.min(0.35, Math.max(0.03, Number(inv.watermarkOpacity ?? 8) / 100));
 
   return (
-    <div className="relative bg-white p-6 sm:p-10 text-slate-800 space-y-6 overflow-hidden">
+    <div className="relative bg-white p-4 sm:p-8 lg:p-10 text-slate-800 space-y-5 sm:space-y-6 overflow-hidden">
       {/* Custom Centered Watermark Layer (unclipped, consistent across full sheet) */}
       {inv.watermarkEnabled && (inv.watermarkImageUrl || inv.watermarkText) && (
         <div
@@ -219,10 +219,10 @@ export default function InvoiceModal({ booking, onClose, invoiceConfigOverride }
         exit={{ opacity: 0, scale: 0.96 }}
         className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 my-auto"
       >
-        <div className="flex items-center justify-between px-6 py-4 bg-slate-50 border-b border-slate-200 no-print">
-          <div className="flex items-center gap-2 text-slate-700 font-semibold text-sm">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            Official Tax Invoice — {booking.invoiceNumber}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50 border-b border-slate-200 no-print">
+          <div className="flex items-center gap-2 text-slate-700 font-semibold text-xs sm:text-sm min-w-0">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="truncate">Official Tax Invoice — {booking.invoiceNumber}</span>
           </div>
           <div className="flex items-center gap-2">
             <button

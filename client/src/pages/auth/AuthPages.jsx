@@ -19,15 +19,39 @@ function AuthSplitShell({ imageUrl, badgeText, title, subtitle, children }) {
   const { settings } = useApp();
 
   return (
-    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
+    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-3 sm:py-6 lg:py-8">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="glass-panel no-hover-card rounded-[2rem] overflow-hidden grid lg:grid-cols-12 shadow-2xl"
+        className="glass-panel no-hover-card rounded-3xl sm:rounded-[2rem] overflow-hidden grid md:grid-cols-12 shadow-2xl"
       >
-        {/* Left Hotel Showcase Column */}
-        <div className="lg:col-span-6 relative hidden lg:flex flex-col justify-between p-8 text-white min-h-[540px]">
+        {/* Mobile Hotel Hero Banner (< md) */}
+        <div className="md:hidden relative h-36 sm:h-44 flex flex-col justify-between p-4 text-white">
+          <img
+            src={imageUrl || settings.heroImage}
+            alt={settings.hotelName}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/25" />
+          <div className="relative z-10 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/15 border border-white/20 text-amber-200 backdrop-blur-sm">
+              <Sparkles className="w-3 h-3" />
+              {settings.hotelName}
+            </span>
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] uppercase tracking-widest text-amber-300 font-semibold">
+              {settings.tagline}
+            </p>
+            <p className="font-display text-lg font-bold leading-snug">
+              Curated coastal luxury &amp; direct booking.
+            </p>
+          </div>
+        </div>
+
+        {/* Tablet & Desktop Left Hotel Showcase Column (>= md) */}
+        <div className="md:col-span-5 lg:col-span-6 relative hidden md:flex flex-col justify-between p-6 lg:p-8 text-white min-h-[480px] lg:min-h-[540px]">
           <img
             src={imageUrl || settings.heroImage}
             alt={settings.hotelName}
@@ -47,7 +71,7 @@ function AuthSplitShell({ imageUrl, badgeText, title, subtitle, children }) {
               <p className="text-xs uppercase tracking-widest text-amber-300 font-semibold">
                 {settings.tagline}
               </p>
-              <h2 className="font-display text-3xl font-bold leading-tight">
+              <h2 className="font-display text-2xl lg:text-3xl font-bold leading-tight">
                 Curated coastal luxury, effortless direct reservations.
               </h2>
             </div>
@@ -56,7 +80,7 @@ function AuthSplitShell({ imageUrl, badgeText, title, subtitle, children }) {
               {['Best Direct Rates', 'Instant GST Invoice', '24/7 Concierge'].map((perk) => (
                 <span
                   key={perk}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-medium bg-white/12 border border-white/15 text-white/95"
+                  className="inline-flex items-center gap-1 px-2.5 lg:px-3 py-1 rounded-full text-[10px] lg:text-[11px] font-medium bg-white/12 border border-white/15 text-white/95"
                 >
                   <Check className="w-3 h-3 text-emerald-300" /> {perk}
                 </span>
@@ -66,7 +90,7 @@ function AuthSplitShell({ imageUrl, badgeText, title, subtitle, children }) {
         </div>
 
         {/* Right Compact Auth Form Column */}
-        <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-center space-y-4 bg-white/80">
+        <div className="md:col-span-7 lg:col-span-6 p-5 sm:p-7 lg:p-8 flex flex-col justify-center space-y-4 bg-white/85">
           <div>
             <span className="accent-pill text-[11px] font-semibold px-3 py-1 rounded-full">
               {badgeText}

@@ -7,12 +7,12 @@ import AnimatedImage from '../../components/AnimatedImage';
 export function AboutPage() {
   const { settings } = useApp();
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-      <div className="glass-panel rounded-3xl p-8 sm:p-12 space-y-6">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+      <div className="glass-panel rounded-3xl p-6 sm:p-10 lg:p-12 space-y-5 sm:space-y-6">
         <span className="accent-pill text-xs font-semibold px-3 py-1 rounded-full">Our Story</span>
-        <h1 className="font-display text-4xl font-bold text-slate-900">{settings.hotelName}</h1>
-        <p className="text-slate-700 leading-relaxed text-base">{settings.policies.about}</p>
-        <div className="rounded-3xl overflow-hidden h-72">
+        <h1 className="font-display text-2xl sm:text-4xl font-bold text-slate-900">{settings.hotelName}</h1>
+        <p className="text-slate-700 leading-relaxed text-sm sm:text-base">{settings.policies.about}</p>
+        <div className="rounded-3xl overflow-hidden h-56 sm:h-72">
           <AnimatedImage
             src={settings.heroImage}
             alt={settings.hotelName}
@@ -65,8 +65,8 @@ export function ContactPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid lg:grid-cols-2 gap-8">
-      <div className="glass-panel rounded-3xl p-8 space-y-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 grid lg:grid-cols-2 gap-6 sm:gap-8">
+      <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
         <div>
           <span className="accent-pill text-xs font-semibold px-3 py-1 rounded-full">24/7 Concierge</span>
           <h1 className="font-display text-3xl font-bold text-slate-900 mt-2">Get in Touch</h1>
@@ -98,7 +98,7 @@ export function ContactPage() {
         </div>
       </div>
 
-      <div className="glass-panel rounded-3xl p-8">
+      <div className="glass-panel rounded-3xl p-6 sm:p-8">
         {sent ? (
           <div className="h-full flex flex-col items-center justify-center text-center space-y-3 py-12">
             <ShieldCheck className="w-12 h-12 text-emerald-600" />

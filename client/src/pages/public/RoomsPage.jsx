@@ -53,7 +53,7 @@ export default function RoomsPage() {
       </div>
 
       {/* Filters Panel */}
-      <div className="glass-panel rounded-3xl p-5 grid sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+      <div className="glass-panel rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4 items-end">
         <div>
           <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Check-In</label>
           <input
@@ -223,16 +223,16 @@ export default function RoomsPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 w-full sm:w-auto">
                       <Link
                         to={`/rooms/${room.slug}?checkIn=${checkIn}&checkOut=${checkOut}&adults=${adults}`}
-                        className="px-5 py-2.5 rounded-full text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-800"
+                        className="flex-1 sm:flex-none text-center px-5 py-2.5 rounded-full text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-800"
                       >
                         Details
                       </Link>
                       <Link
                         to={`/checkout?room=${room.id}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${adults}`}
-                        className={`px-6 py-2.5 rounded-full text-xs font-semibold ${
+                        className={`flex-1 sm:flex-none text-center px-6 py-2.5 rounded-full text-xs font-semibold ${
                           avail.available
                             ? 'brand-btn'
                             : 'bg-slate-200 text-slate-500 pointer-events-none'

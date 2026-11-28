@@ -169,13 +169,13 @@ export default function AdminBookingsPage() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
                   <FeatureGate flag="enableMultiRoomAssignment">
                     <select
                       disabled={busy}
                       value={b.assignedRoomNumber || ''}
                       onChange={(e) => updateBooking(b.id, { assignedRoomNumber: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold disabled:opacity-60"
+                      className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold disabled:opacity-60"
                     >
                       <option value="">Assign Room #</option>
                       {roomCat?.physicalRooms.map((pr) => (
@@ -190,7 +190,7 @@ export default function AdminBookingsPage() {
                     disabled={busy}
                     value={b.status}
                     onChange={(e) => updateBooking(b.id, { status: e.target.value })}
-                    className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold disabled:opacity-60"
+                    className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold disabled:opacity-60"
                   >
                     <option value="PENDING">PENDING</option>
                     <option value="CONFIRMED">CONFIRMED</option>
@@ -374,7 +374,7 @@ export default function AdminBookingsPage() {
               placeholder="Phone Number"
               className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs"
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 type="date"
                 value={walkIn.checkIn}

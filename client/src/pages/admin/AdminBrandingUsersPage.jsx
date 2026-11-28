@@ -505,7 +505,7 @@ export function AdminUsersReviewsPage() {
                       <span className="font-semibold text-slate-800">Management Reply:</span> {r.reply}
                     </p>
                   ) : (
-                    <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                       <input
                         disabled={revBusy}
                         value={replyText[r.id] || ''}
