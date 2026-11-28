@@ -153,12 +153,12 @@ npm run lint
 
 ---
 
-## Deploying to Vercel (Production)
+## Deploying to Vercel (Multi-Service Project)
 
-This repository is pre-configured for **single-domain full-stack deployment on Vercel** via [`vercel.json`](vercel.json) and [`api/index.js`](api/index.js):
-- **Frontend (`client/dist`)** is served globally on Vercel CDN with SPA routing fallback and security headers.
-- **Backend (`/api/*`)** routes to the serverless Express entrypoint at `api/index.js` on the **exact same origin**, so `HttpOnly`, `SameSite=Lax`, `Secure` cookies work across all browsers without cross-site CORS issues.
-- **Serverless MongoDB Pooling**: Connections are cached globally (`maxPoolSize: 10`) and fresh production databases auto-seed once with `enableDemoRoleSwitcher: false`.
+This repository is pre-configured for **Vercel Services** via [`vercel.json`](vercel.json) with two independently built services on a single domain:
+- **`client` (`client/`, `vite`)**: Serves the React SPA at `/(.*)` via Vercel CDN.
+- **`server` (`server/`, `express`, entrypoint `src/index.js`)**: Mounted publicly under `/api/(.*)` with cached MongoDB Atlas pooling (`maxPoolSize: 10`) and idempotent production seeding (`enableDemoRoleSwitcher: false`).
+- **Local Unified Dev**: Run `vercel dev` at the repository root to start all services together with Vercel routing.
 
 ### Vercel Environment Variables
 Add the following in **Vercel Project Settings -> Environment Variables**:

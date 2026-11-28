@@ -1,4 +1,4 @@
-import { createApp } from '../server/src/app.js';
+import { createApp } from './app.js';
 
 const app = createApp({ ensureDb: true });
 

@@ -119,3 +119,6 @@ export function createApp({ ensureDb = false } = {}) {
 
   return app;
 }
+
+const app = createApp({ ensureDb: true });
+export default app;

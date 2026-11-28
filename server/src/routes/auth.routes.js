@@ -372,7 +372,10 @@ router.post(
           tokenHash: hashToken(rawToken),
           expiresAt: new Date(Date.now() + 15 * 60 * 1000),
         });
-        const resetUrl = `${env.clientUrl}/reset-password?token=${rawToken}`;
+        const publicOrigin =
+          process.env.CLIENT_URL?.trim() ||
+          (req.get('host') ? `${req.protocol}://${req.get('host')}` : env.clientUrl);
+        const resetUrl = `${publicOrigin.replace(/\/+$/, '')}/reset-password?token=${rawToken}`;
         await dispatchEmail({
           to: email,
           subject: 'Reset Your Hotel Account Password',
