@@ -1,4 +1,5 @@
 import express from 'express';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import {
   AddonCatalog,
@@ -7,6 +8,7 @@ import {
   Counter,
   Coupon,
   HotelSettings,
+  RefreshSession,
   Review,
   RoomCategory,
   User,
@@ -17,6 +19,7 @@ import { acquireAtomicRoomLock, releaseBookingLocks } from '../services/bookingL
 import { dispatchEmail } from '../services/adapters.service.js';
 import { writeAudit } from '../services/audit.service.js';
 import { formatBookingDoc, formatRoomDoc } from './public.routes.js';
+import { issueSessionTokens } from './auth.routes.js';
 
 const router = express.Router();
 
@@ -405,6 +408,56 @@ router.patch('/users/:id/status', requireRole('ADMIN', 'DEVELOPER'), async (req,
     next(err);
   }
 });
+
+// Direct Admin/Staff/Guest password update without verification (never allows DEVELOPER)
+router.patch(
+  '/users/:id/password',
+  requireRole('ADMIN', 'DEVELOPER'),
+  validate(
+    z.object({
+      newPassword: z.string().min(8, 'Password must be at least 8 characters').max(128),
+    })
+  ),
+  async (req, res, next) => {
+    try {
+      const target = await User.findById(req.params.id);
+      if (!target) {
+        return res.status(404).json({ ok: false, error: 'Account not found.' });
+      }
+      if (target.role === 'DEVELOPER') {
+        return res.status(403).json({
+          ok: false,
+          error: '403 Forbidden: Developer password can only be updated in Developer Console with TOTP Authenticator.',
+        });
+      }
+
+      target.passwordHash = await bcrypt.hash(req.validated.newPassword, 12);
+      target.tokenVersion = (target.tokenVersion || 0) + 1;
+      target.failedLoginAttempts = 0;
+      target.lockUntil = null;
+      await target.save();
+
+      await RefreshSession.updateMany({ userId: target._id }, { revokedAt: new Date() });
+
+      // Keep the acting Admin's own active browser session signed in when updating their own password
+      if (String(target._id) === String(req.user._id)) {
+        await issueSessionTokens({ user: target, req, res });
+      }
+
+      await writeAudit({
+        req,
+        action: 'ADMIN_PASSWORD_CHANGED',
+        target: `${target.email} (${target.role})`,
+      });
+      return res.json({
+        ok: true,
+        message: `Password updated for ${target.name} (${target.role}).`,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 router.patch(
   '/contacts/:id',

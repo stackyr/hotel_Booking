@@ -441,3 +441,125 @@ test('4. Cancellation window cutoff, cancellation fees, block mode, and Dev Cons
   assert.equal(toggleFreeCancel.status, 200);
   assert.equal(toggleFreeCancel.data.booking.cancellationFee, 0);
 });
+
+test('5. Admin direct password reset (no verification) vs Dev TOTP Authenticator password change', async () => {
+  const [adminLogin, devLogin] = await Promise.all([
+    api('/api/v1/auth/login', {
+      method: 'POST',
+      body: { email: 'owner@aureliagrand.com', password: 'Admin@2026!' },
+    }),
+    api('/api/v1/auth/login', {
+      method: 'POST',
+      body: { email: 'dev@aurelia-agency.io', password: 'Dev@Secure2026!' },
+    }),
+  ]);
+  assert.equal(adminLogin.status, 200);
+  assert.equal(devLogin.status, 200);
+
+  const adminBoot = await api('/api/v1/admin/bootstrap', { cookie: adminLogin.cookie });
+  assert.equal(adminBoot.status, 200);
+  const staffUser = adminBoot.data.users.find((u) => u.role === 'STAFF');
+  const adminUser = adminBoot.data.users.find((u) => u.role === 'ADMIN');
+  assert.ok(staffUser);
+  assert.ok(adminUser);
+
+  // 1. Admin changes Staff password without any old-password or OTP verification
+  const staffPassRes = await api(`/api/v1/admin/users/${staffUser.id}/password`, {
+    method: 'PATCH',
+    cookie: adminLogin.cookie,
+    body: { newPassword: 'StaffNewPass@2026!' },
+  });
+  assert.equal(staffPassRes.status, 200);
+
+  const staffOldLogin = await api('/api/v1/auth/login', {
+    method: 'POST',
+    body: { email: staffUser.email, password: 'Staff@2026!' },
+  });
+  assert.equal(staffOldLogin.status, 401);
+
+  const staffNewLogin = await api('/api/v1/auth/login', {
+    method: 'POST',
+    body: { email: staffUser.email, password: 'StaffNewPass@2026!' },
+  });
+  assert.equal(staffNewLogin.status, 200);
+
+  // 2. Admin changes own/Admin account password cleanly without verification
+  const adminSelfPass = await api(`/api/v1/admin/users/${adminUser.id}/password`, {
+    method: 'PATCH',
+    cookie: adminLogin.cookie,
+    body: { newPassword: 'AdminNewPass@2026!' },
+  });
+  assert.equal(adminSelfPass.status, 200);
+
+  const adminNewLogin = await api('/api/v1/auth/login', {
+    method: 'POST',
+    body: { email: adminUser.email, password: 'AdminNewPass@2026!' },
+  });
+  assert.equal(adminNewLogin.status, 200);
+
+  // 3. Admin CANNOT change Developer password via admin route -> 403
+  const devDoc = await User.findOne({ role: 'DEVELOPER' }).select('+totpSecretEncrypted');
+  const blockedDevChange = await api(`/api/v1/admin/users/${devDoc._id}/password`, {
+    method: 'PATCH',
+    cookie: adminNewLogin.cookie,
+    body: { newPassword: 'HackerPassword@123' },
+  });
+  assert.equal(blockedDevChange.status, 403);
+
+  // 4. Developer unlocks Step-Up Vault, then tests password rotation with wrong vs valid TOTP
+  const { secret } = decryptObject(devDoc.totpSecretEncrypted);
+  const unlock = await api('/api/v1/dev/unlock', {
+    method: 'POST',
+    cookie: devLogin.cookie,
+    body: { password: 'Dev@Secure2026!', totpCode: generateTotpCode(secret) },
+  });
+  assert.equal(unlock.status, 200);
+
+  const consoleData = await api('/api/v1/dev/console', { cookie: unlock.cookie });
+  assert.equal(consoleData.status, 200);
+  assert.ok(consoleData.data.adminUsers.some((u) => u.role === 'ADMIN'));
+  assert.equal(consoleData.data.devSecurity.is2FAEnabled, true);
+
+  // Reject invalid 6-digit TOTP (unless 000000 happens to be the live code, use a guaranteed mismatch)
+  const validTotp = generateTotpCode(secret);
+  const wrongTotp = validTotp === '000000' ? '111111' : '000000';
+  const badDevPass = await api('/api/v1/dev/password', {
+    method: 'PATCH',
+    cookie: unlock.cookie,
+    body: { newPassword: 'DevNewPass@2026!', totpCode: wrongTotp },
+  });
+  assert.equal(badDevPass.status, 401);
+
+  const goodDevPass = await api('/api/v1/dev/password', {
+    method: 'PATCH',
+    cookie: unlock.cookie,
+    body: { newPassword: 'DevNewPass@2026!', totpCode: validTotp },
+  });
+  assert.equal(goodDevPass.status, 200);
+
+  const devOldLogin = await api('/api/v1/auth/login', {
+    method: 'POST',
+    body: { email: 'dev@aurelia-agency.io', password: 'Dev@Secure2026!' },
+  });
+  assert.equal(devOldLogin.status, 401);
+
+  const devNewLogin = await api('/api/v1/auth/login', {
+    method: 'POST',
+    body: { email: 'dev@aurelia-agency.io', password: 'DevNewPass@2026!' },
+  });
+  assert.equal(devNewLogin.status, 200);
+
+  // 5. Dev Console can reset Admin password without verification (using refreshed cookies post password change)
+  const devAdminReset = await api(`/api/v1/dev/admin-users/${adminUser.id}/password`, {
+    method: 'PATCH',
+    cookie: goodDevPass.cookie,
+    body: { newPassword: 'AdminFromDev@2026!' },
+  });
+  assert.equal(devAdminReset.status, 200);
+
+  const adminAfterDevReset = await api('/api/v1/auth/login', {
+    method: 'POST',
+    body: { email: adminUser.email, password: 'AdminFromDev@2026!' },
+  });
+  assert.equal(adminAfterDevReset.status, 200);
+});

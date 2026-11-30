@@ -9,6 +9,7 @@ import {
   Booking,
   DeveloperVault,
   HotelSettings,
+  RefreshSession,
   RoomCategory,
   SystemErrorLog,
   User,
@@ -21,9 +22,10 @@ import {
   verifyAuth,
 } from '../middleware/security.js';
 import { decryptObject, encryptObject, maskSecret } from '../services/vault.service.js';
-import { verifyTotpCode } from '../services/totp.service.js';
+import { buildOtpAuthUri, verifyTotpCode } from '../services/totp.service.js';
 import { dispatchEmail, dispatchSms } from '../services/adapters.service.js';
 import { writeAudit } from '../services/audit.service.js';
+import { issueSessionTokens } from './auth.routes.js';
 import {
   getSystemErrors,
   getTelemetrySummary,
@@ -128,14 +130,18 @@ router.post('/demo-unlock', async (req, res, next) => {
 // Everything below requires BOTH DEVELOPER role AND active Step-Up Unlock Token
 router.use(requireDevStepUp);
 
-router.get('/console', async (_req, res, next) => {
+router.get('/console', async (req, res, next) => {
   try {
-    const [settings, vaults, logs, diagnostics, errorLogs] = await Promise.all([
+    const [settings, vaults, logs, diagnostics, errorLogs, managedAccounts, currentDev] = await Promise.all([
       HotelSettings.findById('default').lean(),
       DeveloperVault.find().lean(),
       AuditLog.find().sort({ createdAt: -1 }).limit(60).lean(),
       runFullDiagnostics(),
       getSystemErrors(),
+      User.find({ role: { $in: ['ADMIN', 'STAFF'] } })
+        .sort({ role: 1, createdAt: -1 })
+        .lean(),
+      User.findById(req.user._id).select('+totpSecretEncrypted').lean(),
     ]);
 
     const providers = {};
@@ -149,12 +155,36 @@ router.get('/console', async (_req, res, next) => {
       };
     }
 
+    let totpSecret = '';
+    if (currentDev?.totpSecretEncrypted?.ciphertext) {
+      try {
+        totpSecret = decryptObject(currentDev.totpSecretEncrypted)?.secret || '';
+      } catch {
+        totpSecret = '';
+      }
+    }
+
     return res.json({
       ok: true,
       featureFlags: settings?.featureFlags || {},
       providers,
       diagnostics,
       errorLogs,
+      adminUsers: managedAccounts.map((u) => ({
+        id: String(u._id),
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        status: u.status,
+      })),
+      devSecurity: {
+        email: currentDev?.email || req.user.email,
+        is2FAEnabled: Boolean(currentDev?.is2FAEnabled && totpSecret),
+        totpSecret,
+        otpAuthUri: totpSecret
+          ? buildOtpAuthUri({ label: currentDev?.email || req.user.email, secret: totpSecret })
+          : '',
+      },
       dbHealth: {
         status: mongoose.connection.readyState === 1 ? 'CONNECTED' : 'DISCONNECTED',
         name: mongoose.connection.name,
@@ -366,5 +396,96 @@ router.get('/backup', async (req, res, next) => {
     next(err);
   }
 });
+
+// Super-Admin Developer password rotation — strictly requires 6-digit TOTP Authenticator code
+router.patch(
+  '/password',
+  validate(
+    z.object({
+      newPassword: z.string().min(8, 'Password must be at least 8 characters').max(128),
+      totpCode: z.string().regex(/^\d{6}$/, 'Enter 6-digit Authenticator OTP code'),
+    })
+  ),
+  async (req, res, next) => {
+    try {
+      const { newPassword, totpCode } = req.validated;
+      const dev = await User.findById(req.user._id).select('+passwordHash +totpSecretEncrypted');
+      if (!dev) {
+        return res.status(401).json({ ok: false, error: 'Developer account missing.' });
+      }
+      if (!dev.totpSecretEncrypted?.ciphertext) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Authenticator 2FA secret is not configured on this Developer account.',
+        });
+      }
+
+      const { secret } = decryptObject(dev.totpSecretEncrypted);
+      if (!verifyTotpCode(secret, totpCode)) {
+        return res.status(401).json({
+          ok: false,
+          error: 'Invalid 6-digit TOTP Authenticator code.',
+        });
+      }
+
+      dev.passwordHash = await bcrypt.hash(newPassword, 12);
+      dev.tokenVersion = (dev.tokenVersion || 0) + 1;
+      dev.failedLoginAttempts = 0;
+      dev.lockUntil = null;
+      await dev.save();
+
+      await RefreshSession.updateMany({ userId: dev._id }, { revokedAt: new Date() });
+      await issueSessionTokens({ user: dev, req, res });
+
+      await writeAudit({ req, action: 'DEV_PASSWORD_CHANGED', target: dev.email });
+      return res.json({ ok: true, message: 'Developer password updated after TOTP verification.' });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Super-Admin can reset any Admin or Staff password directly without verification
+router.patch(
+  '/admin-users/:id/password',
+  validate(
+    z.object({
+      newPassword: z.string().min(8, 'Password must be at least 8 characters').max(128),
+    })
+  ),
+  async (req, res, next) => {
+    try {
+      const target = await User.findById(req.params.id);
+      if (!target) {
+        return res.status(404).json({ ok: false, error: 'Account not found.' });
+      }
+      if (target.role === 'DEVELOPER') {
+        return res.status(403).json({
+          ok: false,
+          error: 'Developer password changes require the 6-digit TOTP Authenticator flow.',
+        });
+      }
+
+      target.passwordHash = await bcrypt.hash(req.validated.newPassword, 12);
+      target.tokenVersion = (target.tokenVersion || 0) + 1;
+      target.failedLoginAttempts = 0;
+      target.lockUntil = null;
+      await target.save();
+
+      await RefreshSession.updateMany({ userId: target._id }, { revokedAt: new Date() });
+      await writeAudit({
+        req,
+        action: 'DEV_ADMIN_PASSWORD_CHANGED',
+        target: `${target.email} (${target.role})`,
+      });
+      return res.json({
+        ok: true,
+        message: `Password updated for ${target.name} (${target.role}).`,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 export default router;

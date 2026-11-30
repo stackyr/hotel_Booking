@@ -52,7 +52,7 @@ function clearCookieOptions() {
   };
 }
 
-async function issueSessionTokens({ user, req, res, familyId = crypto.randomUUID() }) {
+export async function issueSessionTokens({ user, req, res, familyId = crypto.randomUUID() }) {
   const oauthVault = await DeveloperVault.findOne({ category: 'oauth' }).lean();
   const days = Number(oauthVault?.publicConfig?.sessionExpiryDays || 7);
 

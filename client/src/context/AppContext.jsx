@@ -46,6 +46,8 @@ export function AppProvider({ children }) {
   });
   const [devProviders, setDevProviders] = useState({});
   const [dbHealth, setDbHealth] = useState({});
+  const [devAdminUsers, setDevAdminUsers] = useState([]);
+  const [devSecurity, setDevSecurity] = useState({});
   const [diagnostics, setDiagnostics] = useState(null);
   const [errorLogs, setErrorLogs] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
@@ -129,6 +131,8 @@ export function AppProvider({ children }) {
       if (data.providers) setDevProviders(data.providers);
       if (data.auditLogs) setAuditLogs(data.auditLogs);
       if (data.dbHealth) setDbHealth(data.dbHealth);
+      if (data.adminUsers) setDevAdminUsers(data.adminUsers);
+      if (data.devSecurity) setDevSecurity(data.devSecurity);
       if (data.diagnostics) setDiagnostics(data.diagnostics);
       if (data.errorLogs) setErrorLogs(data.errorLogs);
       setIsDevUnlocked(true);
@@ -360,8 +364,39 @@ export function AppProvider({ children }) {
     }
     setIsDevUnlocked(false);
     setDevProviders({});
+    setDevAdminUsers([]);
+    setDevSecurity({});
     notify('Developer Vault locked', 'info');
   };
+
+  const changeDevPassword = async (newPassword, totpCode) =>
+    runPending('dev-password', async () => {
+      try {
+        const { data } = await apiClient.patch('/dev/password', { newPassword, totpCode });
+        await refreshDevConsole();
+        notify(data.message || 'Developer password updated');
+        return { ok: true };
+      } catch (err) {
+        const msg = err.response?.data?.error || 'Failed to update Developer password';
+        notify(msg, 'error');
+        return { ok: false, error: msg };
+      }
+    });
+
+  const changeAdminPasswordFromDev = async (userId, newPassword) =>
+    runPending(`dev-user-pass:${userId}`, async () => {
+      try {
+        const { data } = await apiClient.patch(`/dev/admin-users/${userId}/password`, { newPassword });
+        await refreshDevConsole();
+        await refreshAdminData();
+        notify(data.message || 'Admin password updated');
+        return { ok: true };
+      } catch (err) {
+        const msg = err.response?.data?.error || 'Failed to update Admin password';
+        notify(msg, 'error');
+        return { ok: false, error: msg };
+      }
+    });
 
   const toggleFeatureFlag = async (flagKey) =>
     runPending(`flag:${flagKey}`, async () => {
@@ -716,6 +751,20 @@ export function AppProvider({ children }) {
       }
     });
 
+  const changeUserPassword = async (userId, newPassword) =>
+    runPending(`user-pass:${userId}`, async () => {
+      try {
+        const { data } = await apiClient.patch(`/admin/users/${userId}/password`, { newPassword });
+        await refreshAdminData();
+        notify(data.message || 'Password updated cleanly');
+        return { ok: true };
+      } catch (err) {
+        const msg = err.response?.data?.error || 'Failed to update password';
+        notify(msg, 'error');
+        return { ok: false, error: msg };
+      }
+    });
+
   const submitContactInquiry = async (form) => {
     try {
       await apiClient.post('/public/contact', form);
@@ -782,6 +831,8 @@ export function AppProvider({ children }) {
         unreadContactCount,
         auditLogs,
         dbHealth,
+        devAdminUsers,
+        devSecurity,
         diagnostics,
         errorLogs,
         devProviders: mergedDevProviders,
@@ -805,6 +856,8 @@ export function AppProvider({ children }) {
         unlockDevStepUp,
         demoUnlockDev,
         lockDevStepUp,
+        changeDevPassword,
+        changeAdminPasswordFromDev,
         toggleFeatureFlag,
         updateDevProvider,
         testDevProvider,
@@ -833,6 +886,7 @@ export function AppProvider({ children }) {
         toggleReviewApproval,
         replyToReview,
         toggleUserStatus,
+        changeUserPassword,
         submitContactInquiry,
         updateContactInquiry,
         deleteContactInquiry,
