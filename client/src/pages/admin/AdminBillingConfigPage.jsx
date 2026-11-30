@@ -7,6 +7,7 @@ import PendingOverlay from '../../components/PendingOverlay';
 
 export default function AdminBillingConfigPage() {
   const { settings, featureFlags, addons, bookings, updateSettings, addAddon, deleteAddon, isActionPending, notify } = useApp();
+  const settingsBusy = isActionPending('settings');
 
   const [inv, setInv] = useState(settings.invoiceConfig);
   const [opsDraft, setOpsDraft] = useState({});
@@ -634,9 +635,12 @@ export default function AdminBillingConfigPage() {
           </div>
         }
       >
-        <PendingOverlay pending={settingsBusy} label="Saving cancellation policy...">
-          <form onSubmit={handleSaveCancellationPolicy} className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <form
+          onSubmit={handleSaveCancellationPolicy}
+          className="relative overflow-hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5 shadow-sm"
+        >
+          <PendingOverlay active={settingsBusy} label="Saving cancellation policy..." />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
                   <CalendarClock className="w-5 h-5 text-sky-600" />
@@ -754,7 +758,6 @@ export default function AdminBillingConfigPage() {
               </button>
             </div>
           </form>
-        </PendingOverlay>
       </FeatureGate>
 
       {previewInvoiceModal && bookings[0] && (
