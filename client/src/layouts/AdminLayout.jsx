@@ -17,9 +17,10 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import MaintenanceScreen from '../components/MaintenanceScreen';
 
 export default function AdminLayout() {
-  const { currentUser, settings, featureFlags, unreadContactCount, logout, isLoggingOut } = useApp();
+  const { currentUser, settings, featureFlags, devProviders, unreadContactCount, logout, isLoggingOut } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -35,6 +36,10 @@ export default function AdminLayout() {
 
   if (!currentUser) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (devProviders?.system?.maintenanceMode && currentUser.role !== 'DEVELOPER') {
+    return <MaintenanceScreen />;
   }
 
   const allowed =
@@ -192,6 +197,11 @@ export default function AdminLayout() {
       </aside>
 
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+        {devProviders?.system?.maintenanceMode && (
+          <div className="mb-4 px-4 py-2 rounded-2xl bg-amber-500 text-slate-950 text-xs font-semibold text-center">
+            Maintenance Mode is ON by Dev — Visible only to Developer
+          </div>
+        )}
         <Outlet />
       </main>
     </div>

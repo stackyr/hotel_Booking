@@ -146,6 +146,23 @@ export function AppProvider({ children }) {
     }
   }, []);
 
+  // Automatically snap client UI into full Maintenance lock if server rejects with 503 maintenance
+  useEffect(() => {
+    const interceptorId = apiClient.interceptors.response.use(
+      (res) => res,
+      (err) => {
+        if (err?.response?.status === 503 && err?.response?.data?.maintenance) {
+          setPublicCapabilities((prev) => ({
+            ...prev,
+            system: { ...(prev.system || {}), maintenanceMode: true },
+          }));
+        }
+        return Promise.reject(err);
+      }
+    );
+    return () => apiClient.interceptors.response.eject(interceptorId);
+  }, []);
+
   // Initial MongoDB Bootstrap — ZERO localStorage hydration!
   useEffect(() => {
     let active = true;

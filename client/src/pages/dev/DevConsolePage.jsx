@@ -58,6 +58,7 @@ const DIAGNOSTIC_STEPS = [
 export default function DevConsolePage() {
   const {
     currentUser,
+    login,
     isDevUnlocked,
     unlockDevStepUp,
     demoUnlockDev,
@@ -106,9 +107,91 @@ export default function DevConsolePage() {
   const [devPassError, setDevPassError] = useState('');
   const [adminPassDrafts, setAdminPassDrafts] = useState({});
   const [adminPassVisible, setAdminPassVisible] = useState({});
+  const [devLoginEmail, setDevLoginEmail] = useState('dev@aurelia-agency.io');
+  const [devLoginPass, setDevLoginPass] = useState('');
+  const [devLoginErr, setDevLoginErr] = useState('');
+  const [devLoggingIn, setDevLoggingIn] = useState(false);
 
   if (!currentUser) {
-    return <Navigate to="/login" replace />;
+    if (!devProviders?.system?.maintenanceMode) {
+      return <Navigate to="/login" replace />;
+    }
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-slate-950">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setDevLoginErr('');
+            setDevLoggingIn(true);
+            try {
+              const res = await login(devLoginEmail.trim(), devLoginPass);
+              if (!res.ok) {
+                setDevLoginErr(res.error);
+              } else if (res.user?.role !== 'DEVELOPER') {
+                setDevLoginErr('Only Developer accounts can access /dev-console during Maintenance Mode.');
+              }
+            } finally {
+              setDevLoggingIn(false);
+            }
+          }}
+          className="glass-panel no-hover-card rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-5 bg-white"
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className="w-11 h-11 rounded-2xl text-white flex items-center justify-center shadow-md shrink-0"
+              style={{ background: 'var(--brand-primary)' }}
+            >
+              <ShieldAlert className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-100 text-amber-800">
+                Maintenance Active
+              </span>
+              <h1 className="font-display text-xl font-bold text-slate-900 mt-0.5">Developer Sign In</h1>
+            </div>
+          </div>
+
+          {devLoginErr && (
+            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+              {devLoginErr}
+            </div>
+          )}
+
+          <div className="space-y-3 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Developer Email</label>
+              <input
+                type="email"
+                required
+                value={devLoginEmail}
+                onChange={(e) => setDevLoginEmail(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-slate-900"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Developer Password</label>
+              <input
+                type="password"
+                required
+                value={devLoginPass}
+                onChange={(e) => setDevLoginPass(e.target.value)}
+                placeholder="Enter Developer password"
+                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-slate-900"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={devLoggingIn}
+            className="w-full py-3 rounded-full text-xs font-bold brand-btn flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            {devLoggingIn && <Loader2 className="w-4 h-4 animate-spin" />}
+            {devLoggingIn ? 'Signing In...' : 'Sign In to Developer Console'}
+          </button>
+        </form>
+      </div>
+    );
   }
 
   if (currentUser.role !== 'DEVELOPER') {

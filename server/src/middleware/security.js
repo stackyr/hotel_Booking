@@ -104,14 +104,15 @@ export function requireFeature(flagKey) {
 }
 
 export async function rejectIfMaintenanceMode(req, res, next) {
-  if (req.user && ['ADMIN', 'DEVELOPER'].includes(req.user.role)) {
+  if (req.user && req.user.role === 'DEVELOPER') {
     return next();
   }
   const sysVault = await DeveloperVault.findOne({ category: 'system' }).lean();
   if (sysVault?.publicConfig?.maintenanceMode) {
     return res.status(503).json({
       ok: false,
-      error: 'System is currently in scheduled maintenance mode. Please try again shortly.',
+      maintenance: true,
+      error: 'Maintenance Mode is ON by Dev.',
     });
   }
   return next();

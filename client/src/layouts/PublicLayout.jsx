@@ -14,9 +14,9 @@ import {
   Phone,
   Mail,
   MapPin,
-  Wrench,
 } from 'lucide-react';
 import { FeatureGate, useApp } from '../context/AppContext';
+import MaintenanceScreen from '../components/MaintenanceScreen';
 
 export default function PublicLayout() {
   const { settings, currentUser, logout, isLoggingOut, devProviders } = useApp();
@@ -34,11 +34,8 @@ export default function PublicLayout() {
     });
   };
 
-  const authBypassRoute = ['/login', '/forgot-password', '/reset-password'].includes(location.pathname);
   const maintenanceActive =
-    !authBypassRoute &&
-    devProviders?.system?.maintenanceMode &&
-    currentUser?.role !== 'ADMIN' &&
+    Boolean(devProviders?.system?.maintenanceMode) &&
     currentUser?.role !== 'DEVELOPER';
 
   const navLinkClass = ({ isActive }) =>
@@ -47,33 +44,14 @@ export default function PublicLayout() {
     }`;
 
   if (maintenanceActive) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="glass-panel rounded-3xl p-8 sm:p-12 max-w-lg text-center space-y-5">
-          <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-amber-100 text-amber-700">
-            <Wrench className="w-7 h-7" />
-          </div>
-          <h1 className="font-display text-3xl font-bold text-slate-900">{settings.hotelName}</h1>
-          <p className="text-slate-600 text-sm leading-relaxed">
-            Our digital concierge is currently undergoing scheduled maintenance. Please check back shortly or contact our front desk directly at{' '}
-            <span className="font-semibold text-slate-900">{settings.contact.phone}</span>.
-          </p>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold bg-slate-900 text-white"
-          >
-            Admin / Developer Sign In
-          </Link>
-        </div>
-      </div>
-    );
+    return <MaintenanceScreen />;
   }
 
   return (
     <div className="min-h-screen flex flex-col">
       {devProviders?.system?.maintenanceMode && (
         <div className="bg-amber-500 text-slate-950 text-xs font-semibold text-center py-1.5 px-4">
-          Maintenance Mode is ON — Visible only to Admin &amp; Developer accounts
+          Maintenance Mode is ON by Dev — Visible only to Developer
         </div>
       )}
 

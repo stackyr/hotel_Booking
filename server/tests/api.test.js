@@ -562,4 +562,27 @@ test('5. Admin direct password reset (no verification) vs Dev TOTP Authenticator
     body: { email: adminUser.email, password: 'AdminFromDev@2026!' },
   });
   assert.equal(adminAfterDevReset.status, 200);
+
+  // 6. Maintenance Mode ON -> blocks Admin & Public with 503 while Developer bypasses
+  const maintOn = await api('/api/v1/dev/providers/system', {
+    method: 'PUT',
+    cookie: goodDevPass.cookie,
+    body: { publicConfig: { maintenanceMode: true } },
+  });
+  assert.equal(maintOn.status, 200);
+
+  const adminBlockedMaint = await api('/api/v1/admin/bootstrap', { cookie: adminAfterDevReset.cookie });
+  assert.equal(adminBlockedMaint.status, 503);
+  assert.equal(adminBlockedMaint.data.maintenance, true);
+
+  const devAllowedMaint = await api('/api/v1/admin/bootstrap', { cookie: devNewLogin.cookie });
+  assert.equal(devAllowedMaint.status, 200);
+
+  // Restore Maintenance Mode OFF cleanly
+  const maintOff = await api('/api/v1/dev/providers/system', {
+    method: 'PUT',
+    cookie: goodDevPass.cookie,
+    body: { publicConfig: { maintenanceMode: false } },
+  });
+  assert.equal(maintOff.status, 200);
 });

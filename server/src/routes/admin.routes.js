@@ -13,7 +13,7 @@ import {
   RoomCategory,
   User,
 } from '../models/index.js';
-import { requireFeature, requireRole, validate, verifyAuth } from '../middleware/security.js';
+import { rejectIfMaintenanceMode, requireFeature, requireRole, validate, verifyAuth } from '../middleware/security.js';
 import { calculateStayPricingServer } from '../services/billing.service.js';
 import { acquireAtomicRoomLock, releaseBookingLocks } from '../services/bookingLock.service.js';
 import { dispatchEmail } from '../services/adapters.service.js';
@@ -25,6 +25,7 @@ const router = express.Router();
 
 router.use(verifyAuth);
 router.use(requireRole('ADMIN', 'STAFF', 'DEVELOPER'));
+router.use(rejectIfMaintenanceMode);
 
 router.get('/bootstrap', async (req, res, next) => {
   try {
